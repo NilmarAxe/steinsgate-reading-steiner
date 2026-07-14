@@ -1,0 +1,634 @@
+/* =============================================================================
+   src/app/globals.css
+   Global Styles — Future Gadget Lab
+   CRT aesthetic, neon glow, scanlines, fonts and base resets.
+   El Psy Kongroo.
+   ============================================================================= */
+
+/* ---------------------------------------------------------------------------
+   Google Fonts — CRT & Terminal Typography
+   --------------------------------------------------------------------------- */
+@import url("https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&family=Share+Tech+Mono&family=Inter:wght@300;400;500;600;700&display=swap");
+
+/* ---------------------------------------------------------------------------
+   Tailwind Directives
+   --------------------------------------------------------------------------- */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   CSS Custom Properties — Design Tokens
+   --------------------------------------------------------------------------- */
+@layer base {
+  :root {
+    /* Core palette */
+    --neon-green:       #00ff00;
+    --neon-green-dim:   #00cc00;
+    --neon-green-glow:  rgba(0, 255, 0, 0.4);
+    --neon-bright:      #39ff14;
+    --sern-red:         #c8102e;
+    --sern-red-dim:     #8b0020;
+    --sern-red-glow:    rgba(200, 16, 46, 0.4);
+    --amber:            #ffcc00;
+    --amber-glow:       rgba(255, 204, 0, 0.4);
+    --diverge-blue:     #3b82f6;
+    --diverge-blue-glow:rgba(59, 130, 246, 0.4);
+    --crt-gray:         #b0b0b0;
+    --crt-gray-dim:     #555555;
+
+    /* Semantic — dark theme (default) */
+    --background:             #0a0a0a;
+    --background-secondary:   #0f0f0f;
+    --background-tertiary:    #141414;
+    --foreground:             #00ff00;
+    --foreground-muted:       #006600;
+    --foreground-dim:         #004400;
+
+    --primary:                var(--neon-green);
+    --primary-foreground:     #000000;
+    --secondary:              #1a1a1a;
+    --secondary-foreground:   var(--neon-green);
+    --muted:                  #1a1a1a;
+    --muted-foreground:       #555555;
+    --accent:                 var(--amber);
+    --accent-foreground:      #000000;
+    --destructive:            var(--sern-red);
+    --destructive-foreground: #ffffff;
+
+    --border:                 rgba(0, 255, 0, 0.15);
+    --border-bright:          rgba(0, 255, 0, 0.4);
+    --input:                  #1a1a1a;
+    --ring:                   var(--neon-green);
+
+    --card:                   #0f0f0f;
+    --card-foreground:        var(--neon-green);
+    --popover:                #141414;
+    --popover-foreground:     var(--neon-green);
+
+    /* Typography */
+    --font-vt323:       "VT323", monospace;
+    --font-press-start: "Press Start 2P", monospace;
+    --font-share-tech:  "Share Tech Mono", monospace;
+    --font-inter:       "Inter", sans-serif;
+
+    /* CRT effects */
+    --scanline-opacity:  0.25;
+    --flicker-intensity: 0.03;
+    --vignette-strength: 0.6;
+    --glow-spread:       20px;
+
+    /* Layout */
+    --sidebar-width:  280px;
+    --header-height:  64px;
+    --radius:         4px;          /* CRT monitors have sharp corners */
+    --radius-sm:      2px;
+    --radius-lg:      6px;
+  }
+
+  /* SERN Alert theme variant */
+  [data-theme="sern"] {
+    --primary:      var(--sern-red);
+    --foreground:   var(--sern-red);
+    --border:       rgba(200, 16, 46, 0.2);
+    --ring:         var(--sern-red);
+  }
+
+  /* Steins;Gate theme variant */
+  [data-theme="steins-gate"] {
+    --primary:      var(--amber);
+    --foreground:   var(--amber);
+    --border:       rgba(255, 204, 0, 0.2);
+    --ring:         var(--amber);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Base Reset & Global Defaults
+   --------------------------------------------------------------------------- */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 2;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-vt323), monospace;
+    font-size: 1rem;
+    line-height: 1.5;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* Subtle phosphor glow on text */
+    text-shadow: 0 0 8px rgba(0, 255, 0, 0.3);
+  }
+
+  /* Focus visible — keyboard navigation */
+  :focus-visible {
+    outline: 2px solid var(--neon-green);
+    outline-offset: 2px;
+  }
+
+  /* Selection */
+  ::selection {
+    background-color: rgba(0, 255, 0, 0.2);
+    color: var(--neon-green);
+  }
+
+  /* Scrollbar — CRT terminal style */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--background);
+    border-left: 1px solid var(--border);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--foreground-dim);
+    border-radius: 0;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--neon-green-dim);
+    box-shadow: 0 0 6px var(--neon-green-glow);
+  }
+
+  /* Headings */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-vt323), monospace;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--neon-green);
+    text-shadow: 0 0 10px var(--neon-green-glow);
+  }
+
+  /* Links */
+  a {
+    color: var(--neon-green);
+    text-decoration: none;
+    transition: color 0.2s ease, text-shadow 0.2s ease;
+  }
+
+  a:hover {
+    color: var(--neon-bright);
+    text-shadow: 0 0 8px var(--neon-green-glow);
+  }
+
+  /* Inputs */
+  input, textarea, select {
+    font-family: var(--font-vt323), monospace;
+    background: var(--input);
+    color: var(--foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    caret-color: var(--neon-green);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--neon-green);
+    box-shadow: 0 0 0 1px var(--neon-green), 0 0 8px var(--neon-green-glow);
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  /* Code & pre */
+  code, kbd, samp, pre {
+    font-family: var(--font-share-tech), monospace;
+    font-size: 0.9em;
+  }
+
+  pre {
+    background: var(--background-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    overflow-x: auto;
+    color: var(--neon-green);
+  }
+
+  /* Horizontal rule */
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 0 4px var(--neon-green-glow);
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   CRT Effects — Reusable Layers
+   --------------------------------------------------------------------------- */
+@layer components {
+
+  /* CRT Scanlines overlay */
+  .crt-scanlines {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, var(--scanline-opacity)) 2px,
+      rgba(0, 0, 0, var(--scanline-opacity)) 4px
+    );
+    animation: scanline-scroll 12s linear infinite;
+  }
+
+  /* CRT Vignette overlay */
+  .crt-vignette {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9997;
+    background: radial-gradient(
+      ellipse at center,
+      transparent 55%,
+      rgba(0, 0, 0, var(--vignette-strength)) 100%
+    );
+  }
+
+  /* CRT Flicker */
+  .crt-flicker {
+    animation: flicker 5s infinite;
+  }
+
+  /* Full CRT wrapper — wraps page content */
+  .crt-screen {
+    position: relative;
+    background: var(--background);
+    /* Very subtle phosphor green tint */
+    filter: brightness(1) contrast(1.05) saturate(1.1);
+  }
+
+  /* CRT screen curvature (subtle border-radius on page wrapper) */
+  .crt-curve {
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  /* Neon grid background */
+  .bg-neon-grid {
+    background-image:
+      linear-gradient(rgba(0, 255, 0, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 255, 0, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* SERN grid background */
+  .bg-sern-grid {
+    background-image:
+      linear-gradient(rgba(200, 16, 46, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200, 16, 46, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Glitch Effect — Multi-layer
+   --------------------------------------------------------------------------- */
+@layer components {
+  .glitch {
+    position: relative;
+  }
+
+  .glitch::before,
+  .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .glitch::before {
+    color: var(--sern-red);
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+    animation: glitch-before 3s infinite;
+    opacity: 0.8;
+  }
+
+  .glitch::after {
+    color: var(--diverge-blue);
+    clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+    animation: glitch-after 3s infinite;
+    opacity: 0.8;
+  }
+
+  @keyframes glitch-before {
+    0%, 90%, 100% { transform: translate(0); }
+    91%           { transform: translate(-3px, 1px); }
+    93%           { transform: translate(3px, -1px); }
+    95%           { transform: translate(-2px, 2px); }
+    97%           { transform: translate(2px, -2px); }
+    99%           { transform: translate(0); }
+  }
+
+  @keyframes glitch-after {
+    0%, 90%, 100% { transform: translate(0); }
+    92%           { transform: translate(3px, 1px); }
+    94%           { transform: translate(-3px, -1px); }
+    96%           { transform: translate(2px, 2px); }
+    98%           { transform: translate(-2px, -2px); }
+  }
+
+  /* Glitch text distortion */
+  .glitch-active {
+    animation: glitch 0.15s steps(1) infinite;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Neon Glow Utilities
+   --------------------------------------------------------------------------- */
+@layer utilities {
+  /* Text glow */
+  .text-glow-green {
+    text-shadow:
+      0 0 7px  var(--neon-green),
+      0 0 10px var(--neon-green),
+      0 0 21px var(--neon-green),
+      0 0 42px var(--neon-green-glow);
+  }
+
+  .text-glow-red {
+    text-shadow:
+      0 0 7px  var(--sern-red),
+      0 0 10px var(--sern-red),
+      0 0 21px var(--sern-red),
+      0 0 42px var(--sern-red-glow);
+  }
+
+  .text-glow-amber {
+    text-shadow:
+      0 0 7px  var(--amber),
+      0 0 10px var(--amber),
+      0 0 21px var(--amber),
+      0 0 42px var(--amber-glow);
+  }
+
+  .text-glow-blue {
+    text-shadow:
+      0 0 7px  var(--diverge-blue),
+      0 0 10px var(--diverge-blue),
+      0 0 21px var(--diverge-blue),
+      0 0 42px var(--diverge-blue-glow);
+  }
+
+  /* Border glow */
+  .border-glow-green {
+    box-shadow:
+      0 0 5px  var(--neon-green-glow),
+      0 0 10px var(--neon-green-glow),
+      inset 0 0 5px var(--neon-green-glow);
+  }
+
+  .border-glow-red {
+    box-shadow:
+      0 0 5px  var(--sern-red-glow),
+      0 0 10px var(--sern-red-glow),
+      inset 0 0 5px var(--sern-red-glow);
+  }
+
+  .border-glow-amber {
+    box-shadow:
+      0 0 5px  var(--amber-glow),
+      0 0 10px var(--amber-glow),
+      inset 0 0 5px var(--amber-glow);
+  }
+
+  /* Phosphor text (subtle, for body text) */
+  .text-phosphor {
+    text-shadow: 0 0 8px rgba(0, 255, 0, 0.25);
+  }
+
+  /* Terminal cursor */
+  .cursor-blink::after {
+    content: "█";
+    display: inline-block;
+    animation: blink 1s step-end infinite;
+    color: var(--neon-green);
+    text-shadow: 0 0 8px var(--neon-green-glow);
+    margin-left: 2px;
+  }
+
+  /* Typewriter reveal */
+  .typewriter {
+    overflow: hidden;
+    white-space: nowrap;
+    border-right: 2px solid var(--neon-green);
+    animation:
+      typewriter 2s steps(40, end) forwards,
+      blink 1s step-end infinite;
+  }
+
+  /* No pointer events (overlay elements) */
+  .no-interact {
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Lab card */
+  .lab-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .lab-card:hover {
+    border-color: var(--border-bright);
+    box-shadow: 0 0 10px var(--neon-green-glow);
+  }
+
+  /* SERN card */
+  .sern-card {
+    background: var(--card);
+    border: 1px solid rgba(200, 16, 46, 0.2);
+    border-radius: var(--radius);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .sern-card:hover {
+    border-color: rgba(200, 16, 46, 0.5);
+    box-shadow: 0 0 10px var(--sern-red-glow);
+  }
+
+  /* Neon divider */
+  .neon-divider {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--neon-green) 20%,
+      var(--neon-green) 80%,
+      transparent
+    );
+    box-shadow: 0 0 6px var(--neon-green-glow);
+  }
+
+  /* Scrollable terminal area */
+  .terminal-scroll {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--foreground-dim) var(--background);
+  }
+
+  /* Divergence meter font */
+  .font-diverge {
+    font-family: var(--font-vt323), monospace;
+    letter-spacing: 0.3em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Member number badge */
+  .member-badge {
+    font-family: var(--font-press-start), monospace;
+    font-size: 0.5rem;
+    padding: 2px 6px;
+    border: 1px solid var(--border-bright);
+    background: rgba(0, 255, 0, 0.05);
+    color: var(--neon-green);
+    border-radius: var(--radius-sm);
+    text-shadow: 0 0 6px var(--neon-green-glow);
+    white-space: nowrap;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Keyframe additions (beyond tailwind.config)
+   --------------------------------------------------------------------------- */
+@keyframes scanline-scroll {
+  0%   { background-position: 0 0; }
+  100% { background-position: 0 100vh; }
+}
+
+@keyframes flicker {
+  0%, 89%, 91%, 93%, 95%, 97%, 100% { opacity: 1; }
+  90%  { opacity: 0.92; }
+  92%  { opacity: 0.96; }
+  94%  { opacity: 0.88; }
+  96%  { opacity: 0.94; }
+  98%  { opacity: 0.90; }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+@keyframes typewriter {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+
+@keyframes glitch {
+  0%   { transform: translate(0); }
+  20%  { transform: translate(-2px, 2px); }
+  40%  { transform: translate(-2px, -2px); }
+  60%  { transform: translate(2px, 2px); }
+  80%  { transform: translate(2px, -2px); }
+  100% { transform: translate(0); }
+}
+
+@keyframes neon-pulse {
+  0%, 100% { text-shadow: 0 0 10px var(--neon-green), 0 0 20px var(--neon-green); }
+  50%       { text-shadow: 0 0 4px var(--neon-green); }
+}
+
+/* ---------------------------------------------------------------------------
+   Toasts & Notifications — override radix defaults
+   --------------------------------------------------------------------------- */
+[data-radix-toast-viewport] {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 380px;
+  list-style: none;
+  outline: none;
+}
+
+[data-radix-toast-root] {
+  background: var(--background-secondary);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  color: var(--foreground);
+  font-family: var(--font-vt323), monospace;
+  font-size: 1rem;
+  box-shadow: 0 0 16px var(--neon-green-glow);
+  animation: toast-in 0.3s ease forwards;
+}
+
+[data-radix-toast-root][data-type="error"] {
+  border-color: rgba(200, 16, 46, 0.5);
+  box-shadow: 0 0 16px var(--sern-red-glow);
+}
+
+[data-radix-toast-root][data-type="warning"] {
+  border-color: rgba(255, 204, 0, 0.5);
+  box-shadow: 0 0 16px var(--amber-glow);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Print — disable CRT effects
+   --------------------------------------------------------------------------- */
+@media print {
+  .crt-scanlines,
+  .crt-vignette {
+    display: none;
+  }
+
+  body {
+    background: white;
+    color: black;
+    text-shadow: none;
+  }
+}
