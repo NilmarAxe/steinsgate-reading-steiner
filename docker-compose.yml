@@ -1,0 +1,277 @@
+# =============================================================================
+# docker-compose.yml — Steins;Gate: Reading Steiner
+# Full local development + production-parity stack:
+#   app       — Next.js 14 (port 3000)
+#   socket    — Socket.io server (port 3001)
+#   postgres  — PostgreSQL 16 (port 5432)
+#   redis     — Redis 7 (port 6379)
+#   nginx     — Reverse proxy (port 80 / 443)
+# El Psy Kongroo.
+# =============================================================================
+
+version: "3.9"
+
+# ---------------------------------------------------------------------------
+# Networks
+# ---------------------------------------------------------------------------
+networks:
+  lab-network:
+    driver: bridge
+    name: future-gadget-lab
+
+# ---------------------------------------------------------------------------
+# Volumes
+# ---------------------------------------------------------------------------
+volumes:
+  postgres-data:
+    name: fg-lab-postgres
+  redis-data:
+    name: fg-lab-redis
+  nginx-certs:
+    name: fg-lab-certs
+
+# ---------------------------------------------------------------------------
+# Services
+# ---------------------------------------------------------------------------
+services:
+
+  # -------------------------------------------------------------------------
+  # PostgreSQL — Primary database
+  # -------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: fg-lab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB:       ${POSTGRES_DB:-reading_steiner}
+      PGDATA:            /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    networks:
+      - lab-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-reading_steiner}"]
+      interval: 10s
+      timeout:  5s
+      retries:  5
+      start_period: 10s
+    command: >
+      postgres
+        -c max_connections=100
+        -c shared_buffers=128MB
+        -c effective_cache_size=256MB
+        -c log_min_duration_statement=1000
+
+  # -------------------------------------------------------------------------
+  # Redis — Cache, pub/sub and rate limiting
+  # -------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: fg-lab-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+        --appendonly yes
+        --maxmemory 256mb
+        --maxmemory-policy allkeys-lru
+        --requirepass ${REDIS_PASSWORD:-}
+    volumes:
+      - redis-data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    networks:
+      - lab-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout:  5s
+      retries:  5
+
+  # -------------------------------------------------------------------------
+  # DB Migrate — runs Prisma migrations on startup, then exits
+  # -------------------------------------------------------------------------
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: deps
+    container_name: fg-lab-migrate
+    restart: "no"
+    environment:
+      DATABASE_URL:     postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-reading_steiner}?schema=public
+      DATABASE_DIRECT_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-reading_steiner}?schema=public
+    command: >
+      sh -c "
+        echo '[Migrate] Waiting for PostgreSQL...' &&
+        until pg_isready -h postgres -U ${POSTGRES_USER:-postgres}; do sleep 2; done &&
+        echo '[Migrate] Running Prisma migrations...' &&
+        npx prisma migrate deploy &&
+        echo '[Migrate] Seeding database...' &&
+        npx ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed.ts &&
+        echo '[Migrate] Done — El Psy Kongroo.'
+      "
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - lab-network
+
+  # -------------------------------------------------------------------------
+  # App — Next.js 14
+  # -------------------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+      args:
+        NEXT_PUBLIC_APP_URL:                  ${NEXT_PUBLIC_APP_URL:-http://localhost}
+        NEXT_PUBLIC_APP_VERSION:              ${NEXT_PUBLIC_APP_VERSION:-0.1.0}
+        NEXT_PUBLIC_LAB_CODENAME:             "Future Gadget Lab #8"
+        NEXT_PUBLIC_SOCKET_URL:               ${NEXT_PUBLIC_SOCKET_URL:-http://localhost:3001}
+        NEXT_PUBLIC_INITIAL_DIVERGENCE:       ${NEXT_PUBLIC_INITIAL_DIVERGENCE:-0.571024}
+        NEXT_PUBLIC_STEINS_GATE_DIVERGENCE:   ${NEXT_PUBLIC_STEINS_GATE_DIVERGENCE:-1.048596}
+        NEXT_PUBLIC_ATTRACTOR_THRESHOLD:      ${NEXT_PUBLIC_ATTRACTOR_THRESHOLD:-1.000000}
+        NEXT_PUBLIC_DIVERGENCE_STEP:          ${NEXT_PUBLIC_DIVERGENCE_STEP:-0.000337}
+        NEXT_PUBLIC_FEATURE_DMAIL:            "true"
+        NEXT_PUBLIC_FEATURE_WORLDLINES:       "true"
+        NEXT_PUBLIC_FEATURE_CHAT:             "true"
+        NEXT_PUBLIC_FEATURE_MICROWAVE:        "true"
+        NEXT_PUBLIC_FEATURE_TERMINAL:         "true"
+        NEXT_PUBLIC_FEATURE_TIMELINE:         "true"
+        NEXT_PUBLIC_FEATURE_SOUND:            "true"
+        NEXT_PUBLIC_FEATURE_CRT_EFFECTS:      "true"
+    container_name: fg-lab-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV:          production
+      PORT:              3000
+      HOSTNAME:          0.0.0.0
+
+      # NextAuth
+      NEXTAUTH_URL:      ${NEXTAUTH_URL:-http://localhost}
+      NEXTAUTH_SECRET:   ${NEXTAUTH_SECRET:?NEXTAUTH_SECRET is required}
+
+      # Database
+      DATABASE_URL:      postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-reading_steiner}?schema=public
+      DATABASE_DIRECT_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-reading_steiner}?schema=public
+
+      # Redis
+      REDIS_URL:         redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
+
+      # Socket.io
+      SOCKET_PORT:       3001
+      NEXT_PUBLIC_SOCKET_URL: ${NEXT_PUBLIC_SOCKET_URL:-http://localhost:3001}
+
+      # Security
+      JWT_SECRET:        ${JWT_SECRET:?JWT_SECRET is required}
+      BCRYPT_SALT_ROUNDS: ${BCRYPT_SALT_ROUNDS:-12}
+      SERN_TERMINAL_PASSPHRASE: ${SERN_TERMINAL_PASSPHRASE:-ElPsyKongroo}
+      LAB_ADMIN_SECRET:  ${LAB_ADMIN_SECRET:?LAB_ADMIN_SECRET is required}
+
+      # Rate limits
+      DMAIL_RATE_LIMIT:         ${DMAIL_RATE_LIMIT:-10}
+      CHAT_RATE_LIMIT:          ${CHAT_RATE_LIMIT:-30}
+      AUTH_MAX_ATTEMPTS:        ${AUTH_MAX_ATTEMPTS:-5}
+      AUTH_LOCKOUT_DURATION:    ${AUTH_LOCKOUT_DURATION:-900}
+
+      # Divergence engine
+      NEXT_PUBLIC_INITIAL_DIVERGENCE:     ${NEXT_PUBLIC_INITIAL_DIVERGENCE:-0.571024}
+      NEXT_PUBLIC_STEINS_GATE_DIVERGENCE: ${NEXT_PUBLIC_STEINS_GATE_DIVERGENCE:-1.048596}
+
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-warn}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - lab-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/status"]
+      interval: 30s
+      timeout:  10s
+      retries:  3
+      start_period: 20s
+
+  # -------------------------------------------------------------------------
+  # Socket.io Server — Real-time engine (separate process)
+  # -------------------------------------------------------------------------
+  socket:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    container_name: fg-lab-socket
+    restart: unless-stopped
+    environment:
+      NODE_ENV:     production
+      SOCKET_PORT:  3001
+
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-reading_steiner}?schema=public
+      REDIS_URL:    redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
+
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?NEXTAUTH_SECRET is required}
+      JWT_SECRET:      ${JWT_SECRET:?JWT_SECRET is required}
+    command: node src/server/socket.js
+    ports:
+      - "${SOCKET_PORT:-3001}:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - lab-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout:  10s
+      retries:  3
+      start_period: 15s
+
+  # -------------------------------------------------------------------------
+  # Nginx — Reverse proxy + static file server
+  # -------------------------------------------------------------------------
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: fg-lab-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - nginx-certs:/etc/nginx/certs:ro
+    depends_on:
+      app:
+        condition: service_healthy
+      socket:
+        condition: service_healthy
+    networks:
+      - lab-network
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout:  5s
+      retries:  3
+
+# ---------------------------------------------------------------------------
+# Override for local development
+# Use: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+# ---------------------------------------------------------------------------
+# The dev override (docker-compose.dev.yml) should:
+#   - Mount source code as volumes for hot reload
+#   - Set NODE_ENV=development
+#   - Disable Nginx (use Next.js dev server directly)
+#   - Run `next dev` instead of `next start`
