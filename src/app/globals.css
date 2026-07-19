@@ -506,6 +506,20 @@
     scrollbar-color: var(--foreground-dim) var(--background);
   }
 
+  /* Lab input — standard form field */
+  .input-lab {
+    @apply w-full bg-lab-800 border border-neon-900/50 text-neon-400 font-mono text-sm px-3 py-2.5;
+    @apply focus:border-neon-700/70 focus:outline-none focus:ring-0;
+    @apply placeholder:text-crt-700 disabled:opacity-40 disabled:cursor-not-allowed;
+    @apply transition-colors duration-200;
+    caret-color: var(--neon-green);
+    border-radius: var(--radius-sm);
+  }
+
+  .input-lab:focus {
+    box-shadow: 0 0 0 1px rgba(0,255,0,0.2);
+  }
+
   /* Divergence meter font */
   .font-diverge {
     font-family: var(--font-vt323), monospace;
