@@ -1,0 +1,393 @@
+# =============================================================================
+# .github/workflows/ci.yml
+# CI/CD Pipeline — Steins;Gate: Reading Steiner
+# Lint → Type Check → Test → Build → Docker → Deploy
+# El Psy Kongroo.
+# =============================================================================
+
+name: "Reading Steiner CI"
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+      - "fix/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: "Skip test suite"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+      environment:
+        description: "Deploy target"
+        required: false
+        default: "staging"
+        type: choice
+        options: ["staging", "production"]
+
+# Cancel in-progress runs on the same branch
+concurrency:
+  group:  ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# ---------------------------------------------------------------------------
+# Environment variables shared across jobs
+# ---------------------------------------------------------------------------
+env:
+  NODE_VERSION:    "20"
+  PNPM_VERSION:    "9"
+  REGISTRY:        ghcr.io
+  IMAGE_NAME:      ${{ github.repository }}
+  # Divergence constants — used in build args
+  STEINS_GATE_DIV: "1.048596"
+  INITIAL_DIV:     "0.571024"
+
+# =============================================================================
+# Jobs
+# =============================================================================
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # 1. Code Quality — Lint + Format check
+  # ---------------------------------------------------------------------------
+  quality:
+    name: "Code Quality"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "⬇ Checkout"
+        uses: actions/checkout@v4
+
+      - name: "⚙ Setup Node.js ${{ env.NODE_VERSION }}"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: "📦 Install dependencies"
+        run: npm ci
+
+      - name: "🔍 ESLint"
+        run: npm run lint
+        env:
+          # Dummy env vars so Next.js doesn't complain during lint
+          NEXTAUTH_SECRET: ci-secret
+          DATABASE_URL:    postgresql://ci:ci@localhost:5432/ci
+
+      - name: "💅 Prettier check"
+        run: npm run format:check
+
+  # ---------------------------------------------------------------------------
+  # 2. Type Check
+  # ---------------------------------------------------------------------------
+  typecheck:
+    name: "TypeScript"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "⬇ Checkout"
+        uses: actions/checkout@v4
+
+      - name: "⚙ Setup Node.js"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: "📦 Install dependencies"
+        run: npm ci
+
+      - name: "🔷 Generate Prisma client"
+        run: npx prisma generate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: "🔷 TypeScript type check"
+        run: npm run type-check
+
+  # ---------------------------------------------------------------------------
+  # 3. Tests — Unit + Integration
+  # ---------------------------------------------------------------------------
+  test:
+    name: "Tests"
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.skip_tests != 'true' }}
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER:     ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB:       reading_steiner_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: "⬇ Checkout"
+        uses: actions/checkout@v4
+
+      - name: "⚙ Setup Node.js"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: "📦 Install dependencies"
+        run: npm ci
+
+      - name: "🗄 Setup test database"
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL:         postgresql://ci:ci@localhost:5432/reading_steiner_test
+          DATABASE_DIRECT_URL:  postgresql://ci:ci@localhost:5432/reading_steiner_test
+
+      - name: "🧪 Run tests"
+        run: npm test -- --coverage --ci --forceExit
+        env:
+          NODE_ENV:             test
+          DATABASE_URL:         postgresql://ci:ci@localhost:5432/reading_steiner_test
+          DATABASE_DIRECT_URL:  postgresql://ci:ci@localhost:5432/reading_steiner_test
+          REDIS_URL:            redis://localhost:6379
+          NEXTAUTH_SECRET:      ci-test-secret-el-psy-kongroo
+          NEXTAUTH_URL:         http://localhost:3000
+          JWT_SECRET:           ci-jwt-secret
+          NEXT_PUBLIC_APP_URL:  http://localhost:3000
+
+      - name: "📊 Upload coverage"
+        uses: codecov/codecov-action@v4
+        if: always()
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+  # ---------------------------------------------------------------------------
+  # 4. Build — Next.js production build
+  # ---------------------------------------------------------------------------
+  build:
+    name: "Next.js Build"
+    runs-on: ubuntu-latest
+    needs: [quality, typecheck]
+
+    steps:
+      - name: "⬇ Checkout"
+        uses: actions/checkout@v4
+
+      - name: "⚙ Setup Node.js"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: "📦 Install dependencies"
+        run: npm ci
+
+      - name: "🔷 Generate Prisma client"
+        run: npx prisma generate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: "🏗 Build Next.js"
+        run: npm run build
+        env:
+          NODE_ENV:                             production
+          NEXTAUTH_SECRET:                      ${{ secrets.NEXTAUTH_SECRET }}
+          NEXTAUTH_URL:                         ${{ secrets.NEXTAUTH_URL }}
+          DATABASE_URL:                         ${{ secrets.DATABASE_URL }}
+          DATABASE_DIRECT_URL:                  ${{ secrets.DATABASE_DIRECT_URL }}
+          REDIS_URL:                            ${{ secrets.REDIS_URL }}
+          JWT_SECRET:                           ${{ secrets.JWT_SECRET }}
+          NEXT_PUBLIC_APP_URL:                  ${{ secrets.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_SOCKET_URL:               ${{ secrets.NEXT_PUBLIC_SOCKET_URL }}
+          NEXT_PUBLIC_INITIAL_DIVERGENCE:       ${{ env.INITIAL_DIV }}
+          NEXT_PUBLIC_STEINS_GATE_DIVERGENCE:   ${{ env.STEINS_GATE_DIV }}
+          NEXT_PUBLIC_FEATURE_DMAIL:            "true"
+          NEXT_PUBLIC_FEATURE_WORLDLINES:       "true"
+          NEXT_PUBLIC_FEATURE_CHAT:             "true"
+          NEXT_PUBLIC_FEATURE_MICROWAVE:        "true"
+          NEXT_PUBLIC_FEATURE_TERMINAL:         "true"
+          NEXT_PUBLIC_FEATURE_TIMELINE:         "true"
+          NEXT_PUBLIC_FEATURE_SOUND:            "true"
+          NEXT_PUBLIC_FEATURE_CRT_EFFECTS:      "true"
+
+      - name: "💾 Cache build output"
+        uses: actions/cache@v4
+        with:
+          path: |
+            .next/cache
+            .next/standalone
+            .next/static
+          key: nextjs-build-${{ github.sha }}
+
+  # ---------------------------------------------------------------------------
+  # 5. Docker Build + Push (main branch only)
+  # ---------------------------------------------------------------------------
+  docker:
+    name: "Docker Build & Push"
+    runs-on: ubuntu-latest
+    needs: [build, test]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: "⬇ Checkout"
+        uses: actions/checkout@v4
+
+      - name: "🐳 Set up Docker Buildx"
+        uses: docker/setup-buildx-action@v3
+
+      - name: "🔐 Login to GitHub Container Registry"
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: "🏷 Extract Docker metadata"
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=divergence-${{ env.STEINS_GATE_DIV }},enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: "🏗 Build and push Docker image"
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push:    true
+          tags:    ${{ steps.meta.outputs.tags }}
+          labels:  ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to:   type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_APP_URL=${{ secrets.NEXT_PUBLIC_APP_URL }}
+            NEXT_PUBLIC_APP_VERSION=${{ github.ref_name }}-${{ github.sha }}
+            NEXT_PUBLIC_LAB_CODENAME=Future Gadget Lab #8
+            NEXT_PUBLIC_SOCKET_URL=${{ secrets.NEXT_PUBLIC_SOCKET_URL }}
+            NEXT_PUBLIC_INITIAL_DIVERGENCE=${{ env.INITIAL_DIV }}
+            NEXT_PUBLIC_STEINS_GATE_DIVERGENCE=${{ env.STEINS_GATE_DIV }}
+            NEXT_PUBLIC_ATTRACTOR_THRESHOLD=1.000000
+            NEXT_PUBLIC_DIVERGENCE_STEP=0.000337
+            NEXT_PUBLIC_FEATURE_DMAIL=true
+            NEXT_PUBLIC_FEATURE_WORLDLINES=true
+            NEXT_PUBLIC_FEATURE_CHAT=true
+            NEXT_PUBLIC_FEATURE_MICROWAVE=true
+            NEXT_PUBLIC_FEATURE_TERMINAL=true
+            NEXT_PUBLIC_FEATURE_TIMELINE=true
+            NEXT_PUBLIC_FEATURE_SOUND=true
+            NEXT_PUBLIC_FEATURE_CRT_EFFECTS=true
+
+  # ---------------------------------------------------------------------------
+  # 6. Deploy — Vercel (frontend) + Render (backend/socket)
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: "Deploy"
+    runs-on: ubuntu-latest
+    needs: [docker]
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: production
+      url:  ${{ secrets.NEXT_PUBLIC_APP_URL }}
+
+    steps:
+      - name: "⬇ Checkout"
+        uses: actions/checkout@v4
+
+      # -----------------------------------------------------------------------
+      # Deploy to Vercel (Next.js frontend)
+      # -----------------------------------------------------------------------
+      - name: "🚀 Deploy to Vercel"
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token:   ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id:  ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          vercel-args:    "--prod"
+          working-directory: ./
+
+      # -----------------------------------------------------------------------
+      # Trigger Render deploy (Socket.io backend)
+      # Render deploy hook — set RENDER_DEPLOY_HOOK_URL in secrets
+      # -----------------------------------------------------------------------
+      - name: "🚀 Trigger Render deploy (Socket.io)"
+        run: |
+          curl -s -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" | \
+            python3 -c "import sys,json; r=json.load(sys.stdin); print('Deploy ID:', r.get('deploy',{}).get('id','unknown'))"
+
+      # -----------------------------------------------------------------------
+      # Run DB migrations on production
+      # -----------------------------------------------------------------------
+      - name: "🗄 Run production migrations"
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL:        ${{ secrets.DATABASE_URL }}
+          DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
+
+      # -----------------------------------------------------------------------
+      # Notify — deployment summary
+      # -----------------------------------------------------------------------
+      - name: "📢 Deployment summary"
+        run: |
+          echo "## 🧪 Reading Steiner Deploy Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| **Environment** | Production |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Branch** | \`${{ github.ref_name }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Commit** | \`${{ github.sha }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **App URL** | ${{ secrets.NEXT_PUBLIC_APP_URL }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Docker tag** | \`sha-${{ github.sha }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Divergence** | \`${{ env.INITIAL_DIV }}%\` |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "El Psy Kongroo. ✦" >> $GITHUB_STEP_SUMMARY
+
+  # ---------------------------------------------------------------------------
+  # 7. Divergence Guard — fails if build breaks on feature branches
+  # ---------------------------------------------------------------------------
+  divergence-guard:
+    name: "Divergence Guard"
+    runs-on: ubuntu-latest
+    needs: [quality, typecheck, build]
+    if: always()
+    steps:
+      - name: "🌐 Check world line stability"
+        run: |
+          if [[ "${{ needs.quality.result }}"   == "failure" || \
+                "${{ needs.typecheck.result }}" == "failure" || \
+                "${{ needs.build.result }}"     == "failure" ]]; then
+            echo "❌ World line is unstable — divergence detected in CI pipeline"
+            echo "   quality:   ${{ needs.quality.result }}"
+            echo "   typecheck: ${{ needs.typecheck.result }}"
+            echo "   build:     ${{ needs.build.result }}"
+            exit 1
+          fi
+          echo "✦ World line stable — divergence: ${{ env.STEINS_GATE_DIV }}%"
+          echo "El Psy Kongroo."
