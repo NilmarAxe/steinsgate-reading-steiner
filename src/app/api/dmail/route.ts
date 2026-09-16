@@ -243,12 +243,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const {
       subject,
       content,
-      recipientId,
-      targetTimestamp,
       isEncrypted,
       selfDestructs,
-      destructAt,
     } = parsed.data;
+
+    // Normalize empty strings to null
+    const recipientId     = parsed.data.recipientId     || null;
+    const targetTimestamp = parsed.data.targetTimestamp || null;
+    const destructAt      = parsed.data.destructAt      || null;
 
     // 4. Verify recipient exists (if provided)
     if (recipientId) {
@@ -363,11 +365,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       ),
     ]);
 
+    // Re-fetch D-Mail with all relations populated
+    const dmailFull = await db.dMail.findUnique({
+      where:  { id: dmail.id },
+      select: dMailSelect,
+    });
+
     return NextResponse.json<ApiResponse<{ dmail: typeof dmail; newDivergence: number }>>(
       {
         success: true,
         message: `D-Mail transmitted. World line shifted to ${newDivergence.toFixed(6)}%.`,
-        data:    { dmail, newDivergence },
+        data:    { dmail: dmailFull ?? dmail, newDivergence },
       },
       { status: 201 }
     );
@@ -390,4 +398,4 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 // ---------------------------------------------------------------------------
 // Internal route map (avoids circular import from @/constants)
 // ---------------------------------------------------------------------------
-const ROUTES_MAP = { DMAIL: "/dmail" } as const;
+const ROUTES_MAP = { DMAIL: "/lab/dmail" } as const;

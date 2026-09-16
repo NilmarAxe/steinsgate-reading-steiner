@@ -78,18 +78,17 @@ services:
         --appendonly yes
         --maxmemory 256mb
         --maxmemory-policy allkeys-lru
-        --requirepass ${REDIS_PASSWORD:-}
     volumes:
       - redis-data:/data
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "6379:6379"
     networks:
       - lab-network
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
-      timeout:  5s
-      retries:  5
+      timeout: 5s
+      retries: 5
 
   # -------------------------------------------------------------------------
   # DB Migrate — runs Prisma migrations on startup, then exits

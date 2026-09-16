@@ -37,14 +37,13 @@ export const ROUTES = {
   HOME:       "/",
   AUTH:       "/auth",
   LAB:        "/lab",
-  DMAIL:      "/dmail",
-  WORLDLINES: "/worldlines",
-  CHAT:       "/chat",
-  MICROWAVE:  "/microwave",
-  TERMINAL:   "/terminal",
-  TIMELINE:   "/timeline",
-  PROFILE:    "/profile",
-  ADMIN:      "/admin",
+  DMAIL:      "/lab/dmail",
+  WORLDLINES: "/lab/worldlines",
+  CHAT:       "/lab/chat",
+  MICROWAVE:  "/lab/microwave",
+  TERMINAL:   "/lab/terminal",
+  TIMELINE:   "/lab/timeline",
+  PROFILE:    "/lab/profile",
 } as const;
 
 export const API_ROUTES = {

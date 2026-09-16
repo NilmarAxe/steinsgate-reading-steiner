@@ -198,8 +198,11 @@ model DMail {
   recipientId     String?     @map("recipient_id")
 
   // World line association
-  worldLine       WorldLine   @relation(fields: [worldLineId], references: [id])
+  worldLine       WorldLine   @relation("WorldLineDMails", fields: [worldLineId], references: [id])
   worldLineId     String      @map("world_line_id")
+
+  // Reverse relation for WorldLine trigger
+  triggeredWorldLine WorldLine? @relation("WorldLineTrigger")
 
   // Recall chain (linked list of undone D-Mails)
   recalledBy      DMail?      @relation("DMailRecallChain", fields: [recalledById], references: [id])
@@ -234,7 +237,7 @@ model WorldLine {
   childWorldLines   WorldLine[]  @relation("WorldLineTree")
 
   // Trigger info
-  triggerDMail    DMail?         @relation(fields: [triggerDMailId], references: [id])
+  triggerDMail    DMail?         @relation("WorldLineTrigger", fields: [triggerDMailId], references: [id])
   triggerDMailId  String?        @unique @map("trigger_dmail_id")
 
   // Stats
@@ -242,7 +245,7 @@ model WorldLine {
   memberCount     Int            @default(0) @map("member_count")
 
   // Relations
-  dMails          DMail[]
+  dMails          DMail[]        @relation("WorldLineDMails")
   currentMembers  LabMember[]    @relation("CurrentWorldLine")
   events          TimelineEvent[]
 

@@ -48,7 +48,7 @@ const sendDMailSchema = z.object({
   targetTimestamp: z.string().optional(),
   isEncrypted:     z.boolean().default(false),
   selfDestructs:   z.boolean().default(false),
-  destructAt:      z.string().optional(),
+  destructAt:      z.string().optional().nullable(),
 });
 
 type SendDMailForm = z.infer<typeof sendDMailSchema>;
@@ -173,7 +173,11 @@ export default function DMailPage() {
       const res = await fetch("/api/dmail", {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify(data),
+        body:    JSON.stringify({
+          ...data,
+          targetTimestamp: data.targetTimestamp || undefined,
+          destructAt:      data.destructAt     || undefined,
+        }),
       });
 
       const body = await res.json() as { error?: string; data?: DMail };
@@ -189,7 +193,11 @@ export default function DMailPage() {
         message: `D-Mail transmitted. World line divergence shifted by +${DIVERGENCE.DEFAULT_SHIFT.toFixed(6)}%.`,
       });
       form.reset();
-      setSent((prev) => [body.data!, ...prev]);
+      if (body.data?.sender) {
+        setSent((prev) => [body.data!, ...prev]);
+      } else {
+        void fetchData();
+      }
       setTimeout(() => setTab("sent"), 1500);
     } catch {
       setFeedback({ type: "error", message: "Temporal anomaly — transmission aborted." });
@@ -584,8 +592,8 @@ function DMailCard({
             {dmail.subject}
           </p>
           <p className="font-mono text-[10px] text-crt-600 mt-0.5">
-            {dmail.sender.nickname}
-            {dmail.recipient && ` → ${dmail.recipient.nickname}`}
+            {dmail.sender?.nickname ?? "Unknown"}
+            {dmail.recipient?.nickname && ` → ${dmail.recipient.nickname}`}
             {" · "}
             {dmail.sentAt
               ? new Date(dmail.sentAt).toLocaleString("en-US", { hour12: false })
@@ -631,7 +639,7 @@ function DMailCard({
               {/* Meta */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 border-t border-neon-900/20">
                 <MetaItem label="DIVERGENCE SHIFT"
-                  value={`+${dmail.divergenceShift.toFixed(6)}%`}
+                  value={`+${(dmail.divergenceShift ?? 0).toFixed(6)}%`}
                   color="#00ff00"
                 />
                 {dmail.targetTimestamp && (

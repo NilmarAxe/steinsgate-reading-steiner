@@ -1,365 +1,103 @@
 // =============================================================================
-// prisma/seed.ts
-// Database Seed — Future Gadget Lab
-// Seeds canon Lab Members, world lines, achievements, chat rooms
-// and canon timeline events.
+// prisma/seed.ts — Simplified seed for Windows compatibility
 // El Psy Kongroo.
 // =============================================================================
 
-import { PrismaClient } from "@prisma/client";
-import bcrypt           from "bcryptjs";
-
-import {
-  CANON_LAB_MEMBERS,
-  WORLD_LINE_PRESETS,
-  DEFAULT_CHAT_ROOMS,
-  ACHIEVEMENTS,
-  DIVERGENCE,
-}                       from "../src/constants";
+const { PrismaClient } = require("@prisma/client");
+const bcrypt = require("bcryptjs");
 
 const db = new PrismaClient();
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 12);
-}
-
-function log(msg: string) {
-  console.info(`[Seed] ${msg}`);
-}
-
-// ---------------------------------------------------------------------------
-// Canon timeline events (seeded with the first world line)
-// ---------------------------------------------------------------------------
-
-const CANON_TIMELINE_EVENTS = [
-  {
-    title:       "IBN 5100 Discovered",
-    description: "Okabe and Daru discover an IBN 5100 at the Akihabara Radio Kaikan building during the time travel conference.",
-    eventDate:   new Date("2010-07-28T10:00:00"),
-    isCanon:     true,
-  },
-  {
-    title:       "First D-Mail Sent",
-    description: "Okabe accidentally sends the first D-Mail — a text to Daru about Kurisu's death — triggering a world line shift.",
-    eventDate:   new Date("2010-07-28T11:30:00"),
-    isCanon:     true,
-  },
-  {
-    title:       "Phone Microwave Completed",
-    description: "Future Gadget #8 (Phone Microwave) is completed and demonstrated to send D-Mails to the past.",
-    eventDate:   new Date("2010-07-31T15:00:00"),
-    isCanon:     true,
-  },
-  {
-    title:       "Divergence Meter Acquired",
-    description: "Suzuha reveals the Divergence Meter, showing the current world line divergence value.",
-    eventDate:   new Date("2010-08-03T09:00:00"),
-    isCanon:     true,
-  },
-  {
-    title:       "SERN Discovers the Lab",
-    description: "SERN operatives locate the Future Gadget Lab. Time is running out for the Lab Members.",
-    eventDate:   new Date("2010-08-13T22:00:00"),
-    isCanon:     true,
-  },
-  {
-    title:       "D-Mails Begin to be Recalled",
-    description: "Okabe starts undoing D-Mails one by one to restore the original timeline and save Mayuri.",
-    eventDate:   new Date("2010-08-20T14:00:00"),
-    isCanon:     true,
-  },
-  {
-    title:       "Operation Skuld Initiated",
-    description: "Okabe devises Operation Skuld to reach the Steins;Gate world line without triggering SERN.",
-    eventDate:   new Date("2010-08-21T10:00:00"),
-    isCanon:     true,
-  },
-  {
-    title:       "Steins;Gate Achieved",
-    description: "The one true world line is reached. Everyone survives. El Psy Kongroo.",
-    eventDate:   new Date("2010-08-21T19:30:00"),
-    isCanon:     true,
-  },
-] as const;
-
-// ---------------------------------------------------------------------------
-// Main seed function
-// ---------------------------------------------------------------------------
-
 async function main() {
-  log("Starting database seed — El Psy Kongroo");
-  log("=========================================");
+  console.info("[Seed] Starting — El Psy Kongroo");
 
-  // -------------------------------------------------------------------------
-  // 1. World Lines
-  // -------------------------------------------------------------------------
-  log("Seeding world lines...");
+  const worldLines = [
+    { name: "Alpha Attractor Field", divergenceValue: 0.571024, state: "ACTIVE",      color: "#00ff00", description: "The primary world line where the story begins." },
+    { name: "Steins;Gate World Line", divergenceValue: 1.048596, state: "STEINS_GATE", color: "#ffcc00", description: "The one true world line. Everyone survives." },
+    { name: "Beta Attractor Field",  divergenceValue: 1.130205, state: "CONVERGENT",  color: "#c8102e", description: "SERN dominates." },
+    { name: "Mayuri Survival Line",  divergenceValue: 0.456914, state: "COLLAPSED",   color: "#3b82f6", description: "Mayuri survives, but at a great cost." },
+  ];
 
-  const worldLineMap = new Map<string, string>(); // name → id
+  let primaryWorldLineId = "";
 
-  for (const preset of WORLD_LINE_PRESETS) {
-    const existing = await db.worldLine.findUnique({
-      where:  { divergenceValue: preset.divergence },
-      select: { id: true, name: true },
-    });
-
-    if (existing) {
-      log(`  ↳ World line "${existing.name}" already exists — skipping`);
-      worldLineMap.set(preset.name, existing.id);
-      continue;
-    }
-
-    const wl = await db.worldLine.create({
-      data: {
-        name:           preset.name,
-        divergenceValue:preset.divergence,
-        state:          preset.state,
-        color:          preset.color,
-        description:    preset.description,
-      },
-      select: { id: true, name: true },
-    });
-
-    worldLineMap.set(preset.name, wl.id);
-    log(`  ✓ Created world line: ${wl.name} (${preset.divergence.toFixed(6)}%)`);
+  for (const wl of worldLines) {
+    const existing = await db.worldLine.findUnique({ where: { divergenceValue: wl.divergenceValue } });
+    if (existing) { if (wl.state === "ACTIVE") primaryWorldLineId = existing.id; continue; }
+    const created = await db.worldLine.create({ data: wl });
+    if (wl.state === "ACTIVE") primaryWorldLineId = created.id;
+    console.info(`  ✓ World line: ${wl.name}`);
   }
 
-  // Get the Alpha Attractor Field world line (primary)
-  const primaryWorldLineId =
-    worldLineMap.get("Alpha Attractor Field") ??
-    (await db.worldLine.findFirst({
-      where:  { state: "ACTIVE" },
-      select: { id: true },
-      orderBy: { createdAt: "asc" },
-    }))?.id;
+  const members = [
+    { number: 1, nickname: "Hououin Kyouma",  title: "Mad Scientist",          catchphrase: "El Psy Kongroo",           role: "ADMIN" },
+    { number: 2, nickname: "Shiina Mayuri",   title: "Lab Member",             catchphrase: "Tutturu~",                 role: "LAB_MEMBER" },
+    { number: 3, nickname: "Itaru Hashida",   title: "Super Hacker",           catchphrase: "Hacking to the Gate",      role: "LAB_MEMBER" },
+    { number: 4, nickname: "Makise Kurisu",   title: "Neuroscience Researcher", catchphrase: "I'm not your assistant!", role: "LAB_MEMBER" },
+    { number: 5, nickname: "Kiryuu Moeka",    title: "Part-time Member",       catchphrase: "...",                      role: "LAB_MEMBER" },
+    { number: 6, nickname: "Amane Suzuha",    title: "Temporal Agent",         catchphrase: "I am a time traveler.",    role: "LAB_MEMBER" },
+    { number: 7, nickname: "Urushibara Ruka", title: "Shrine Maiden",          catchphrase: "Okabe-san...",             role: "LAB_MEMBER" },
+    { number: 8, nickname: "Faris NyanNyan",  title: "Maid Cafe Queen",        catchphrase: "Nyan nyan~",               role: "LAB_MEMBER" },
+  ];
 
-  if (!primaryWorldLineId) {
-    throw new Error("No active world line found after seeding — temporal paradox");
+  const passwordHash = await bcrypt.hash("ElPsyKongroo2010!", 12);
+
+  for (const m of members) {
+    const email = `member${String(m.number).padStart(3, "0")}@futuregadgetlab.jp`;
+    const existing = await db.user.findUnique({ where: { email } });
+    if (existing) { console.info(`  ↳ Member #${String(m.number).padStart(3, "0")} exists`); continue; }
+    const user = await db.user.create({ data: { email, passwordHash, name: m.nickname } });
+    await db.labMember.create({ data: { userId: user.id, memberNumber: m.number, nickname: m.nickname, title: m.title, catchphrase: m.catchphrase, role: m.role, currentWorldLineId: primaryWorldLineId || null } });
+    console.info(`  ✓ Member #${String(m.number).padStart(3, "0")}: ${m.nickname}`);
   }
 
-  // -------------------------------------------------------------------------
-  // 2. Canon Timeline Events
-  // -------------------------------------------------------------------------
-  log("Seeding canon timeline events...");
+  const achievements = [
+    { key: "FIRST_DMAIL",           title: "First Temporal Transmission", description: "Send your first D-Mail.",       category: "DMAIL",       icon: "mail",           points: 10,  isSecret: false, isLegacy: false },
+    { key: "DMAIL_10",              title: "Prolific Sender",             description: "Send 10 D-Mails.",              category: "DMAIL",       icon: "mail",           points: 25,  isSecret: false, isLegacy: false },
+    { key: "DMAIL_RECALL",          title: "Reading Steiner Activated",   description: "Recall a D-Mail.",              category: "DMAIL",       icon: "rotate-ccw",     points: 30,  isSecret: false, isLegacy: true  },
+    { key: "DMAIL_ENCRYPTED",       title: "SERN-Proof",                  description: "Send an encrypted D-Mail.",     category: "DMAIL",       icon: "lock",           points: 20,  isSecret: false, isLegacy: false },
+    { key: "FIRST_DIVERGENCE",      title: "Divergence Detected",         description: "Witness your first divergence.",category: "WORLDLINE",   icon: "activity",       points: 15,  isSecret: false, isLegacy: false },
+    { key: "STEINS_GATE_REACHED",   title: "El Psy Kongroo",              description: "Reach the Steins;Gate line.",   category: "WORLDLINE",   icon: "star",           points: 100, isSecret: true,  isLegacy: true  },
+    { key: "BETA_ATTRACTOR",        title: "SERN Dominates",              description: "Cross the 1.000000 threshold.", category: "WORLDLINE",   icon: "alert-triangle", points: 40,  isSecret: false, isLegacy: true  },
+    { key: "WORLDLINES_5",          title: "Timeline Traveller",          description: "Visit 5 world lines.",          category: "WORLDLINE",   icon: "git-branch",     points: 35,  isSecret: false, isLegacy: false },
+    { key: "FIRST_MESSAGE",         title: "Lab Chatter",                 description: "Send your first message.",      category: "SOCIAL",      icon: "message-square", points: 5,   isSecret: false, isLegacy: false },
+    { key: "MESSAGES_100",          title: "Okabe-Level Monologuer",      description: "Send 100 messages.",            category: "SOCIAL",      icon: "message-circle", points: 20,  isSecret: false, isLegacy: false },
+    { key: "MICROWAVE_ACTIVATED",   title: "Future Gadget 8",             description: "Use the Phone Microwave.",      category: "EXPLORATION", icon: "zap",            points: 15,  isSecret: false, isLegacy: true  },
+    { key: "SERN_TERMINAL_UNLOCKED",title: "Organisation Infiltrated",    description: "Unlock the SERN Terminal.",     category: "EXPLORATION", icon: "terminal",       points: 50,  isSecret: true,  isLegacy: true  },
+    { key: "READING_STEINER",       title: "Reading Steiner",             description: "Experience 10 world line shifts.", category: "LEGEND",  icon: "eye",            points: 200, isSecret: true,  isLegacy: true  },
+  ];
 
-  for (const event of CANON_TIMELINE_EVENTS) {
-    const existing = await db.timelineEvent.findFirst({
-      where:  { title: event.title, worldLineId: primaryWorldLineId },
-      select: { id: true },
-    });
-
-    if (existing) {
-      log(`  ↳ Event "${event.title}" already exists — skipping`);
-      continue;
-    }
-
-    await db.timelineEvent.create({
-      data: {
-        ...event,
-        worldLineId: primaryWorldLineId,
-      },
-    });
-
-    log(`  ✓ Created event: ${event.title}`);
+  for (const ach of achievements) {
+    const existing = await db.achievement.findUnique({ where: { key: ach.key } });
+    if (existing) continue;
+    await db.achievement.create({ data: ach });
+    console.info(`  ✓ Achievement: ${ach.title}`);
   }
 
-  // -------------------------------------------------------------------------
-  // 3. Canon Lab Members (anime cast)
-  // -------------------------------------------------------------------------
-  log("Seeding canon Lab Members...");
+  const rooms = [
+    { name: "Future Gadget Lab", description: "Main Lab channel.",       isPrivate: false, isSystem: true },
+    { name: "SERN Terminal",     description: "Encrypted SERN channel.", isPrivate: true,  isSystem: true },
+    { name: "D-Mail Lounge",     description: "D-Mail discussion.",      isPrivate: false, isSystem: true },
+  ];
 
-  // Admin password for canon members — should be changed in production
-  const defaultPassword = process.env.CANON_MEMBER_PASSWORD ?? "ElPsyKongroo2010!";
-  const passwordHash    = await hashPassword(defaultPassword);
-
-  for (const member of CANON_LAB_MEMBERS) {
-    const email = `member${String(member.memberNumber).padStart(3, "0")}@futuregadgetlab.jp`;
-
-    const existingUser = await db.user.findUnique({
-      where:  { email },
-      select: { id: true },
-    });
-
-    if (existingUser) {
-      log(`  ↳ Lab Member #${String(member.memberNumber).padStart(3, "0")} ${member.nickname} already exists — skipping`);
-      continue;
-    }
-
-    const user = await db.user.create({
-      data: {
-        email,
-        passwordHash,
-        name: member.nickname,
-      },
-    });
-
-    await db.labMember.create({
-      data: {
-        userId:       user.id,
-        memberNumber: member.memberNumber,
-        nickname:     member.nickname,
-        title:        member.title,
-        catchphrase:  member.catchphrase,
-        bio:          member.bio,
-        role:         member.memberNumber === 1 ? "ADMIN" : "LAB_MEMBER",
-        currentWorldLineId: primaryWorldLineId,
-      },
-    });
-
-    log(`  ✓ Created Lab Member #${String(member.memberNumber).padStart(3, "0")}: ${member.nickname}`);
+  for (const room of rooms) {
+    const existing = await db.chatRoom.findUnique({ where: { name: room.name } });
+    if (existing) continue;
+    await db.chatRoom.create({ data: room });
+    console.info(`  ✓ Chat room: #${room.name}`);
   }
 
-  // -------------------------------------------------------------------------
-  // 4. Achievements
-  // -------------------------------------------------------------------------
-  log("Seeding achievements...");
-
-  for (const ach of ACHIEVEMENTS) {
-    const existing = await db.achievement.findUnique({
-      where:  { key: ach.key },
-      select: { id: true },
-    });
-
-    if (existing) {
-      log(`  ↳ Achievement "${ach.key}" already exists — skipping`);
-      continue;
-    }
-
-    await db.achievement.create({
-      data: {
-        key:         ach.key,
-        title:       ach.title,
-        description: ach.description,
-        category:    ach.category,
-        icon:        ach.icon,
-        points:      ach.points,
-        isSecret:    ach.isSecret,
-        isLegacy:    ach.isLegacy,
-      },
-    });
-
-    log(`  ✓ Created achievement: ${ach.title} (${ach.points} XP)`);
-  }
-
-  // -------------------------------------------------------------------------
-  // 5. Chat Rooms
-  // -------------------------------------------------------------------------
-  log("Seeding chat rooms...");
-
-  for (const room of DEFAULT_CHAT_ROOMS) {
-    const existing = await db.chatRoom.findUnique({
-      where:  { name: room.name },
-      select: { id: true },
-    });
-
-    if (existing) {
-      log(`  ↳ Chat room "#${room.name}" already exists — skipping`);
-      continue;
-    }
-
-    await db.chatRoom.create({
-      data: {
-        name:        room.name,
-        description: room.description,
-        isPrivate:   room.isPrivate,
-        isSystem:    room.isSystem,
-      },
-    });
-
-    log(`  ✓ Created chat room: #${room.name}`);
-  }
-
-  // -------------------------------------------------------------------------
-  // 6. Seed system messages in main chat room
-  // -------------------------------------------------------------------------
-  log("Seeding system messages...");
-
-  const labRoom = await db.chatRoom.findUnique({
-    where:  { name: "Future Gadget Lab" },
-    select: { id: true },
-  });
-
-  const okabeLabMember = await db.labMember.findUnique({
-    where:  { memberNumber: 1 },
-    select: { id: true },
-  });
-
-  if (labRoom && okabeLabMember) {
-    const existing = await db.chatMessage.findFirst({
-      where:   { roomId: labRoom.id, type: "SYSTEM" },
-      select:  { id: true },
-    });
-
-    if (!existing) {
-      await db.chatMessage.createMany({
-        data: [
-          {
-            content:         "Future Gadget Lab communication channel initialized.",
-            type:            "SYSTEM",
-            authorId:        okabeLabMember.id,
-            roomId:          labRoom.id,
-            divergenceAtSend: DIVERGENCE.INITIAL,
-          },
-          {
-            content:         `Current world line divergence: ${DIVERGENCE.INITIAL.toFixed(6)}%`,
-            type:            "DIVERGENCE",
-            authorId:        okabeLabMember.id,
-            roomId:          labRoom.id,
-            divergenceAtSend: DIVERGENCE.INITIAL,
-          },
-          {
-            content:         "El Psy Kongroo. — Hououin Kyouma",
-            type:            "TEXT",
-            authorId:        okabeLabMember.id,
-            roomId:          labRoom.id,
-            divergenceAtSend: DIVERGENCE.INITIAL,
-          },
-        ],
-      });
-      log("  ✓ Seeded system messages in Future Gadget Lab");
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // Summary
-  // -------------------------------------------------------------------------
-  const [
-    worldLineCount,
-    memberCount,
-    achievementCount,
-    roomCount,
-    eventCount,
-  ] = await Promise.all([
-    db.worldLine.count(),
-    db.labMember.count(),
-    db.achievement.count(),
-    db.chatRoom.count(),
-    db.timelineEvent.count(),
+  const [wlCount, memberCount, achCount, roomCount] = await Promise.all([
+    db.worldLine.count(), db.labMember.count(), db.achievement.count(), db.chatRoom.count(),
   ]);
 
-  log("=========================================");
-  log("Seed complete — Future Gadget Lab online");
-  log(`  World Lines:  ${worldLineCount}`);
-  log(`  Lab Members:  ${memberCount}`);
-  log(`  Achievements: ${achievementCount}`);
-  log(`  Chat Rooms:   ${roomCount}`);
-  log(`  Timeline Evts:${eventCount}`);
-  log("El Psy Kongroo. ✦");
+  console.info("\n[Seed] Complete!");
+  console.info(`  World Lines:  ${wlCount}`);
+  console.info(`  Lab Members:  ${memberCount}`);
+  console.info(`  Achievements: ${achCount}`);
+  console.info(`  Chat Rooms:   ${roomCount}`);
+  console.info("[Seed] El Psy Kongroo. ✦");
 }
 
-// ---------------------------------------------------------------------------
-// Run
-// ---------------------------------------------------------------------------
-
 main()
-  .catch((err) => {
-    console.error("[Seed] Fatal error:", err);
-    process.exit(1);
-  })
-  .finally(() => {
-    void db.$disconnect();
-  });
+  .catch((err) => { console.error("[Seed] Error:", err); process.exit(1); })
+  .finally(() => db.$disconnect());

@@ -381,15 +381,18 @@ function SidebarContent({
           </p>
         </button>
 
-        {/* Mobile close */}
-        {onClose && (
-          <button
-            onClick={onClose}
-            className="text-crt-600 hover:text-neon-500 transition-colors lg:hidden"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+
+          {/* Mobile close */}
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="text-crt-600 hover:text-neon-500 transition-colors lg:hidden"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Divergence Meter */}

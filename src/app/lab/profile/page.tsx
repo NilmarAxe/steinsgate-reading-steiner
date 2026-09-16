@@ -411,7 +411,7 @@ export default function ProfilePage() {
               DIVERGENCE XP — LEVEL {xpLevel}
             </p>
             <p className="font-mono text-xs text-crt-600">
-              {profile.divergenceExperience.toFixed(2)} / {(xpLevel + 1) * 1000}
+              {(profile.divergenceExperience ?? 0).toFixed(2)} / {(xpLevel + 1) * 1000}
             </p>
           </div>
           <div className="h-2 bg-lab-700 border border-neon-900/30 overflow-hidden">
@@ -468,11 +468,11 @@ export default function ProfilePage() {
             className="grid grid-cols-2 sm:grid-cols-3 gap-4"
           >
             {[
-              { label: "D-Mails Sent",      value: profile.dMailsSent,           icon: <Mail      className="w-4 h-4" />, color: "#00ff00" },
-              { label: "D-Mails Received",  value: profile.dMailsReceived,       icon: <Mail      className="w-4 h-4" />, color: "#3b82f6" },
-              { label: "World Lines",        value: profile.worldLinesVisited,    icon: <GitBranch className="w-4 h-4" />, color: "#3b82f6" },
-              { label: "Reading Steiners",  value: profile.readingSteinerCount,  icon: <Eye       className="w-4 h-4" />, color: "#ffcc00" },
-              { label: "Divergence XP",     value: profile.divergenceExperience.toFixed(2), icon: <Activity className="w-4 h-4" />, color: divColor },
+              { label: "D-Mails Sent",      value: (profile.dMailsSent ?? 0),           icon: <Mail      className="w-4 h-4" />, color: "#00ff00" },
+              { label: "D-Mails Received",  value: (profile.dMailsReceived ?? 0),       icon: <Mail      className="w-4 h-4" />, color: "#3b82f6" },
+              { label: "World Lines",        value: (profile.worldLinesVisited ?? 0),    icon: <GitBranch className="w-4 h-4" />, color: "#3b82f6" },
+              { label: "Reading Steiners",  value: (profile.readingSteinerCount ?? 0),  icon: <Eye       className="w-4 h-4" />, color: "#ffcc00" },
+              { label: "Divergence XP",     value: (profile.divergenceExperience ?? 0).toFixed(2), icon: <Activity className="w-4 h-4" />, color: divColor },
               { label: "Achievements",      value: achievements.length,          icon: <Star      className="w-4 h-4" />, color: "#c8102e" },
             ].map((stat) => (
               <div

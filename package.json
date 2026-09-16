@@ -22,7 +22,7 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "db:seed": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed.ts",
+    "db:seed": "ts-node --project tsconfig.json prisma/seed.ts",
     "db:reset": "prisma migrate reset",
     "postinstall": "prisma generate"
   },
