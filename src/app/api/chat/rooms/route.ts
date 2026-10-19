@@ -133,7 +133,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const result: ChatRoom = {
       ...room,
       createdAt: room.createdAt.toISOString(),
-      updatedAt: room.updatedAt.toISOString(),
     };
 
     return NextResponse.json<ApiResponse<ChatRoom>>(
