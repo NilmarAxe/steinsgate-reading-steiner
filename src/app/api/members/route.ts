@@ -10,7 +10,7 @@ import { z }                         from "zod";
 
 import { db }                        from "@/lib/db";
 import { requireSession }            from "@/lib/auth";
-import { getOrSet, CacheKey, TTL }   from "@/lib/redis";
+import { getOrSet, TTL }   from "@/lib/redis";
 import { PAGINATION }                from "@/constants";
 import { paginatedResponse }         from "@/lib/utils";
 import type { ApiResponse, PaginatedResponse, LabMemberSummary } from "@/types";
