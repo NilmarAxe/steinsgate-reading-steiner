@@ -27,7 +27,6 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
-  Trash2,
   Eye,
 } from "lucide-react";
 
