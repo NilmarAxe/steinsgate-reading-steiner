@@ -28,7 +28,7 @@ import {
   Bell,
 } from "lucide-react";
 
-import { ROUTES, DIVERGENCE, APP }        from "@/constants";
+import { ROUTES, DIVERGENCE }        from "@/constants";
 import { getDivergenceColor, getDivergenceLabel } from "@/constants";
 import { connectSocket, disconnectSocket, isSocketConnected } from "@/lib/socket";
 import type { DivergenceUpdatePayload, LabMemberPresence } from "@/lib/socket";
