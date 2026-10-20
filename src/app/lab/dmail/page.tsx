@@ -725,7 +725,6 @@ function FormField({
 }
 
 function ToggleField({
-  id,
   label,
   description,
   icon,
