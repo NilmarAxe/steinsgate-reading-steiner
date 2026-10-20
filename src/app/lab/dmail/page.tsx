@@ -92,7 +92,7 @@ export default function DMailPage() {
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; message: string } | null>(null);
   const [divergencePreview] = useState(DIVERGENCE.DEFAULT_SHIFT);
-  const [currentDivergence, setCurrentDivergence] = useState(DIVERGENCE.INITIAL);
+  const [currentDivergence, setCurrentDivergence] = useState<number>(DIVERGENCE.INITIAL);
   const sendingRef = useRef(false);
 
   // Sound effects
