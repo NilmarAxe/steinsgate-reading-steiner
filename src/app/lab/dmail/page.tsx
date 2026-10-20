@@ -91,7 +91,7 @@ export default function DMailPage() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; message: string } | null>(null);
-  const [divergencePreview, setDivergencePreview] = useState(DIVERGENCE.DEFAULT_SHIFT);
+  const [divergencePreview] = useState(DIVERGENCE.DEFAULT_SHIFT);
   const [currentDivergence, setCurrentDivergence] = useState(DIVERGENCE.INITIAL);
   const sendingRef = useRef(false);
 
