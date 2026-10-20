@@ -61,7 +61,7 @@ type AuthTab = "login" | "register";
 export default function AuthPage() {
   const router                  = useRouter();
   const searchParams            = useSearchParams();
-  const { data: session, status } = useSession();
+  const { status } = useSession();
 
   const [tab, setTab]           = useState<AuthTab>("login");
   const [showPass, setShowPass] = useState(false);
