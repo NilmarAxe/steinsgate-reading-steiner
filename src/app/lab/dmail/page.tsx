@@ -29,7 +29,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 
-import { DIVERGENCE, ROUTES }                        from "@/constants";
+import { DIVERGENCE }                        from "@/constants";
 import { getDivergenceColor }                        from "@/constants";
 import type { DMail, DMailStatus, LabMemberSummary } from "@/types";
 import { useSound }                                  from "use-sound";
