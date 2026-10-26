@@ -30,7 +30,7 @@ import {
 
 import { ROUTES, DIVERGENCE }        from "@/constants";
 import { getDivergenceColor, getDivergenceLabel } from "@/constants";
-import { connectSocket, disconnectSocket, isSocketConnected } from "@/lib/socket";
+import { connectSocket, disconnectSocket } from "@/lib/socket";
 import type { DivergenceUpdatePayload, LabMemberPresence } from "@/lib/socket";
 
 // ---------------------------------------------------------------------------
