@@ -339,7 +339,7 @@ export default function TerminalPage() {
   const [input, setInput]          = useState("");
   const [cmdHistory, setCmdHistory]= useState<string[]>([]);
   const [historyIdx, setHistoryIdx]= useState(-1);
-  const [currentDiv, setCurrentDiv]= useState(DIVERGENCE.INITIAL);
+  const [currentDiv, setCurrentDiv]= useState<number>(DIVERGENCE.INITIAL);
   const outputRef                  = useRef<HTMLDivElement>(null);
   const inputRef                   = useRef<HTMLInputElement>(null);
 
