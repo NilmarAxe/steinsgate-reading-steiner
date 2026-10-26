@@ -70,7 +70,7 @@ export default function LabDashboard() {
   const [recentDMails, setRecentDMails] = useState<DMailSummary[]>([]);
   const [onlineMembers, setOnlineMembers] = useState<LabMemberSummary[]>([]);
   const [activeWorldLine, setActiveWorldLine] = useState<WorldLine | null>(null);
-  const [divergence, setDivergence]   = useState(DIVERGENCE.INITIAL);
+  const [divergence, setDivergence]   = useState<number>(DIVERGENCE.INITIAL);
   const [loading, setLoading]         = useState(true);
   const [time, setTime]               = useState(new Date());
 
