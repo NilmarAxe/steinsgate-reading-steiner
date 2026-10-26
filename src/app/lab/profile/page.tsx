@@ -84,7 +84,7 @@ export default function ProfilePage() {
   const [profile, setProfile]               = useState<LabMemberProfile | null>(null);
   const [achievements, setAchievements]     = useState<MemberAchievement[]>([]);
   const [recentDMails, setRecentDMails]     = useState<DMailSummary[]>([]);
-  const [currentDiv, setCurrentDiv]         = useState(DIVERGENCE.INITIAL);
+  const [currentDiv, setCurrentDiv]         = useState<number>(DIVERGENCE.INITIAL);
   const [loading, setLoading]               = useState(true);
   const [editing, setEditing]               = useState(false);
   const [saving, setSaving]                 = useState(false);
