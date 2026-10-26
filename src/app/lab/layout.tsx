@@ -66,7 +66,7 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
 
   const [sidebarOpen, setSidebarOpen]   = useState(false);
-  const [divergence, setDivergence]     = useState(DIVERGENCE.INITIAL);
+  const [divergence, setDivergence]     = useState<number>(DIVERGENCE.INITIAL);
   const [isConnected, setIsConnected]   = useState(false);
   const [onlineCount, setOnlineCount]   = useState(0);
   const [unreadCount] = useState(0);
