@@ -69,7 +69,7 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
   const [divergence, setDivergence]     = useState(DIVERGENCE.INITIAL);
   const [isConnected, setIsConnected]   = useState(false);
   const [onlineCount, setOnlineCount]   = useState(0);
-  const [unreadCount, setUnreadCount]   = useState(0);
+  const [unreadCount] = useState(0);
   const [isShifting, setIsShifting]     = useState(false);
   const [shiftDelta, setShiftDelta]     = useState<number | null>(null);
 
