@@ -130,7 +130,7 @@ export default function MicrowavePage() {
   const [cooldown, setCooldown]     = useState(false);
   const [cooldownSecs, setCooldownSecs] = useState(0);
   const [displayTime, setDisplayTime]  = useState("00:00:30");
-  const [currentDiv, setCurrentDiv]    = useState(DIVERGENCE.INITIAL);
+  const [currentDiv, setCurrentDiv]    = useState<number>(DIVERGENCE.INITIAL);
   const [showInfo, setShowInfo]        = useState(false);
   const [log, setLog]                  = useState<string[]>([]);
   const intervalRef                    = useRef<NodeJS.Timeout | null>(null);
