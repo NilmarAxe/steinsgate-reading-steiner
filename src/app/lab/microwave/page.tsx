@@ -124,7 +124,7 @@ function MicrowaveDisplay({ time, status }: { time: string; status: MicrowaveSim
 // ---------------------------------------------------------------------------
 
 export default function MicrowavePage() {
-  const { data: session }           = useSession();
+  useSession();
   const router                      = useRouter();
   const [sim, setSim]               = useState<MicrowaveSimulation>(IDLE_STATE);
   const [cooldown, setCooldown]     = useState(false);
