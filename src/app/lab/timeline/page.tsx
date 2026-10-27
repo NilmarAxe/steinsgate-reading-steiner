@@ -23,7 +23,7 @@ import {
   Lock,
 }                                                   from "lucide-react";
 
-import { DIVERGENCE, WORLD_LINE_PRESETS }            from "@/constants";
+import { DIVERGENCE }            from "@/constants";
 import { getDivergenceColor }                        from "@/constants";
 import type { TimelineEvent, WorldLine }             from "@/types";
 
