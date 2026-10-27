@@ -136,7 +136,7 @@ export default function TimelinePage() {
   const [filterCanon, setFilterCanon]   = useState(true);
   const [filterUser, setFilterUser]     = useState(true);
   const [filterWL, setFilterWL]         = useState<string | "all">("all");
-  const [currentDiv, setCurrentDiv]     = useState(DIVERGENCE.INITIAL);
+  const [currentDiv, setCurrentDiv]     = useState<number>(DIVERGENCE.INITIAL);
   const [loading, setLoading]           = useState(true);
   const zoomRef                         = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
 
