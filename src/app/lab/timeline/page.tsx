@@ -16,7 +16,6 @@ import {
   Star,
   Calendar,
   Filter,
-  ChevronLeft,
   ChevronRight,
   ZoomIn,
   ZoomOut,
