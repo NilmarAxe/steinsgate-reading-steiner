@@ -23,7 +23,7 @@ import {
 
 import { DIVERGENCE }            from "@/constants";
 import { getDivergenceColor, getDivergenceLabel }    from "@/constants";
-import type { WorldLine, WorldLineNode, WorldLineState } from "@/types";
+import type { WorldLine, WorldLineState } from "@/types";
 
 // ---------------------------------------------------------------------------
 // D3 tree node shape
