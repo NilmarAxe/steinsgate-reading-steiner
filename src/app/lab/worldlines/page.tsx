@@ -16,7 +16,6 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Info,
   Star,
   AlertTriangle,
   Circle,
