@@ -21,7 +21,7 @@ import {
   Circle,
 } from "lucide-react";
 
-import { DIVERGENCE, WORLD_LINE_PRESETS }            from "@/constants";
+import { DIVERGENCE }            from "@/constants";
 import { getDivergenceColor, getDivergenceLabel }    from "@/constants";
 import type { WorldLine, WorldLineNode, WorldLineState } from "@/types";
 
