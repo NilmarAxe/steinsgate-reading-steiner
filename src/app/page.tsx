@@ -50,7 +50,7 @@ const BOOT_MESSAGES = [
 
 export default function LandingPage() {
   const router                        = useRouter();
-  const { data: session, status }     = useSession();
+  const { status }     = useSession();
   const [phase, setPhase]             = useState<BootPhase>("off");
   const [bootLines, setBootLines]     = useState<string[]>([]);
   const [divergence, setDivergence]   = useState(DIVERGENCE.INITIAL);
