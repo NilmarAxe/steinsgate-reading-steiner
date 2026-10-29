@@ -63,7 +63,7 @@ export default function WorldLinesPage() {
   const svgRef                        = useRef<SVGSVGElement>(null);
   const [worldLines, setWorldLines]   = useState<WorldLine[]>([]);
   const [selected, setSelected]       = useState<WorldLine | null>(null);
-  const [currentDiv, setCurrentDiv]   = useState(DIVERGENCE.INITIAL);
+  const [currentDiv, setCurrentDiv]   = useState<number>(DIVERGENCE.INITIAL);
   const [loading, setLoading]         = useState(true);
   const [view, setView]               = useState<"graph" | "list">("graph");
   const zoomRef                       = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
