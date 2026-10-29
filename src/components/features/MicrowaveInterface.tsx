@@ -23,7 +23,6 @@ import {
   Clock,
   CheckCircle,
   AlertTriangle,
-  RotateCcw,
   ChevronUp,
   ChevronDown,
   Phone,
