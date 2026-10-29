@@ -269,7 +269,6 @@ export const ChatWindow = forwardRef<ChatWindowHandle, ChatWindowProps>(
   ) {
     const { data: session, status } = useSession();
     const memberId = session?.user.memberId ?? "";
-    const nickname = session?.user.nickname ?? "";
 
     const [messages, setMessages]       = useState<ChatMessagePayload[]>([]);
     const [onlineMembers, setOnlineMembers] = useState<LabMemberPresence[]>([]);
