@@ -53,7 +53,7 @@ export default function LandingPage() {
   const { status }     = useSession();
   const [phase, setPhase]             = useState<BootPhase>("off");
   const [bootLines, setBootLines]     = useState<string[]>([]);
-  const [divergence, setDivergence]   = useState(DIVERGENCE.INITIAL);
+  const [divergence, setDivergence]   = useState<number>(DIVERGENCE.INITIAL);
   const [isShifting, setIsShifting]   = useState(false);
   const [showCursor, setShowCursor]   = useState(true);
   const bootRef                       = useRef<NodeJS.Timeout | null>(null);
