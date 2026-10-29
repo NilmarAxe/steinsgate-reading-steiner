@@ -348,7 +348,7 @@ export function DMailComposer({
   const [members, setMembers]   = useState<LabMemberSummary[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(true);
   const [sending, setSending]   = useState(false);
-  const [rateRemaining, setRateRemaining] = useState(RATE_LIMITS.DMAIL_PER_HOUR);
+  const [rateRemaining, setRateRemaining] = useState<number>(RATE_LIMITS.DMAIL_PER_HOUR);
   const [feedback, setFeedback] = useState<{
     type: "error" | "success";
     message: string;
