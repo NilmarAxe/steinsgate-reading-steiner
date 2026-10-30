@@ -21,7 +21,6 @@ import { motion }           from "framer-motion";
 import { ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 
 import { getDivergenceColor, getDivergenceLabel } from "@/constants";
-import { DIVERGENCE }                             from "@/constants";
 import type { WorldLine, WorldLineState }          from "@/types";
 
 // ---------------------------------------------------------------------------
