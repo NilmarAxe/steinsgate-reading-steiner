@@ -18,7 +18,7 @@ import {
 } from "react";
 import * as d3              from "d3";
 import { motion }           from "framer-motion";
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2 } from "lucide-react";
+import { ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 
 import { getDivergenceColor, getDivergenceLabel } from "@/constants";
 import { DIVERGENCE }                             from "@/constants";
