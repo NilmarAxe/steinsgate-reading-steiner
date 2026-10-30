@@ -206,7 +206,6 @@ function FlickerGlitch({
   intensity,
   active,
   className,
-  Tag,
 }: {
   text:      string;
   color:     string;
