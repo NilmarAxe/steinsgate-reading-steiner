@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession }                               from "next-auth/react";
 
-import { connectSocket, getSocket }                 from "@/lib/socket";
+import { connectSocket }                 from "@/lib/socket";
 import type { DivergenceUpdatePayload }             from "@/lib/socket";
 import { DIVERGENCE }                               from "@/constants";
 import { getDivergenceColor, getDivergenceLabel }   from "@/constants";
