@@ -23,7 +23,6 @@ import {
   Clock,
   CheckCircle,
   AlertTriangle,
-  ChevronDown,
   Phone,
 }                                   from "lucide-react";
 
