@@ -8,7 +8,7 @@
 // El Psy Kongroo.
 // =============================================================================
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence }                  from "framer-motion";
 
 import { DEFAULT_CRT_CONFIG }                        from "@/constants";
