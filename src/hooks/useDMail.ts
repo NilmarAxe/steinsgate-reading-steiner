@@ -126,7 +126,7 @@ export function useDMail(options: UseDMailOptions = {}): UseDMailReturn {
   const [recalling, setRecalling] = useState<string | null>(null);
   const [error, setError]       = useState<string | null>(null);
 
-  const [rateLimitRemaining, setRateLimitRemaining] = useState(RATE_LIMITS.DMAIL_PER_HOUR);
+  const [rateLimitRemaining, setRateLimitRemaining] = useState<number>(RATE_LIMITS.DMAIL_PER_HOUR);
   const [rateLimitReset, setRateLimitReset]         = useState<number | null>(null);
 
   const sendingRef = useRef(false);
