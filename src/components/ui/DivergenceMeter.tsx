@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence }     from "framer-motion";
 import { useSession }                  from "next-auth/react";
 
-import { getSocket, connectSocket }    from "@/lib/socket";
+import { connectSocket }    from "@/lib/socket";
 import type { DivergenceUpdatePayload } from "@/lib/socket";
 import { DIVERGENCE }                  from "@/constants";
 import { getDivergenceColor, getDivergenceLabel } from "@/constants";
