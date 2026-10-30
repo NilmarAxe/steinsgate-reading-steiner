@@ -122,6 +122,7 @@ function AnimatedDigit({
       return () => clearTimeout(id);
     }
     setPrev(value);
+    return undefined;
   }, [value, prev, isNumeric]);
 
   if (!isNumeric) {
