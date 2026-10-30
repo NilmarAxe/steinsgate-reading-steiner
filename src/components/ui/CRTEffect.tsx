@@ -144,7 +144,7 @@ function GlitchLayer({
     resize();
     window.addEventListener("resize", resize);
 
-    let glitchTimer = 0;
+    let _glitchTimer = 0;
 
     const draw = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
