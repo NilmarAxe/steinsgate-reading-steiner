@@ -88,7 +88,7 @@ export function createSocketServer(port = 3001): LabServer {
 
       // Validate JWT via NextAuth
       const decoded = await getToken({
-        req:    buildFakeRequest(token),
+        req:    buildFakeRequest(token) as never,
         secret: process.env.NEXTAUTH_SECRET!,
       });
 
