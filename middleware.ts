@@ -63,7 +63,13 @@ const PUBLIC_ROUTES = [
 // ---------------------------------------------------------------------------
 
 function isPublic(pathname: string): boolean {
-  return PUBLIC_ROUTES.some((route) => pathname.startsWith(route));
+  // "/" must match exactly — with startsWith, every path begins with "/"
+  // and the whole app would be treated as public.
+  if (pathname === "/") return true;
+
+  return PUBLIC_ROUTES
+    .filter((route) => route !== "/")
+    .some((route) => pathname.startsWith(route));
 }
 
 function isProtectedPage(pathname: string): boolean {
