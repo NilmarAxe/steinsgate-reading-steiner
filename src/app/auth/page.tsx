@@ -7,7 +7,7 @@
 // El Psy Kongroo.
 // =============================================================================
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession }        from "next-auth/react";
 import { motion, AnimatePresence }   from "framer-motion";
@@ -58,7 +58,7 @@ type AuthTab = "login" | "register";
 // Component
 // ---------------------------------------------------------------------------
 
-export default function AuthPage() {
+function AuthContent() {
   const router                  = useRouter();
   const searchParams            = useSearchParams();
   const { status } = useSession();
@@ -546,5 +546,13 @@ function SubmitButton({ loading, label }: { loading: boolean; label: string }) {
       {loading && <Loader2 className="w-3 h-3 animate-spin" />}
       {loading ? "TRANSMITTING..." : label}
     </motion.button>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense fallback={null}>
+      <AuthContent />
+    </Suspense>
   );
 }
