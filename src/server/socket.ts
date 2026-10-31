@@ -378,11 +378,11 @@ function setupRedisPubSub(io: LabServer): void {
       const payload = JSON.parse(raw) as Record<string, unknown>;
 
       if (channel === PubSubChannel.divergence()) {
-        io.emit("divergence:update", payload as DivergenceUpdatePayload);
+        io.emit("divergence:update", payload as unknown as DivergenceUpdatePayload);
       }
 
       if (channel === PubSubChannel.sernAlert()) {
-        io.emit("sern:alert", payload as Parameters<ServerToClientEvents["sern:alert"]>[0]);
+        io.emit("sern:alert", payload as unknown as Parameters<ServerToClientEvents["sern:alert"]>[0]);
       }
 
       if (channel === PubSubChannel.announcement()) {
