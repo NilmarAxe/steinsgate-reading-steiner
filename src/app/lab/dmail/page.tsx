@@ -601,10 +601,14 @@ function DMailCard({
 
         <div className="flex items-center gap-3 shrink-0">
           {dmail.isEncrypted && (
-            <Lock className="w-3 h-3 text-neon-700" />
+            <span title="Encrypted" className="flex">
+              <Lock className="w-3 h-3 text-neon-700" />
+            </span>
           )}
           {dmail.selfDestructs && (
-            <Zap className="w-3 h-3 text-amber-500" />
+            <span title="Self-destructs" className="flex">
+              <Zap className="w-3 h-3 text-amber-500" />
+            </span>
           )}
           <span
             className="font-mono text-[9px] tracking-widest"
