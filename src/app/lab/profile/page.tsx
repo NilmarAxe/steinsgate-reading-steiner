@@ -190,6 +190,16 @@ export default function ProfilePage() {
   const xpProgress    = Math.min(((profile?.divergenceExperience ?? 0) % 1000) / 10, 100);
   const xpLevel       = Math.floor((profile?.divergenceExperience ?? 0) / 1000);
 
+  // The API may send the registration date as `joinedAt` or `createdAt`
+  const rawProfile    = profile as unknown as { joinedAt?: string; createdAt?: string } | null;
+  const joinedRaw     = rawProfile?.joinedAt ?? rawProfile?.createdAt;
+  const joinedDate    = joinedRaw ? new Date(joinedRaw) : null;
+  const joinedLabel   = joinedDate && !Number.isNaN(joinedDate.getTime())
+    ? joinedDate.toLocaleDateString("en-US", {
+        year: "numeric", month: "long", day: "numeric",
+      })
+    : "an unknown date";
+
   const filteredAchievements = filterCategory === "ALL"
     ? achievements
     : achievements.filter((a) => a.achievement.category === filterCategory);
@@ -374,9 +384,7 @@ export default function ProfilePage() {
                 )}
 
                 <p className="font-mono text-[10px] text-crt-700">
-                  Lab Member since {new Date(profile.joinedAt).toLocaleDateString("en-US", {
-                    year: "numeric", month: "long", day: "numeric",
-                  })}
+                  Lab Member since {joinedLabel}
                 </p>
               </>
             )}
