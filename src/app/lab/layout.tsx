@@ -7,7 +7,7 @@
 // El Psy Kongroo.
 // =============================================================================
 
-import { useEffect, useState }     from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname }  from "next/navigation";
 import { useSession, signOut }     from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -65,13 +65,22 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
   const pathname             = usePathname();
   const { data: session, status } = useSession();
 
+  // Only the member id is used as an effect dependency. The session object
+  // changes identity on every refetch (e.g. when the tab regains focus), which
+  // would otherwise tear down and recreate the socket connection.
+  const memberId = session?.user.memberId;
+
   const [sidebarOpen, setSidebarOpen]   = useState(false);
   const [divergence, setDivergence]     = useState<number>(DIVERGENCE.INITIAL);
   const [isConnected, setIsConnected]   = useState(false);
-  const [onlineCount, setOnlineCount]   = useState(0);
+  const [onlineMemberIds, setOnlineMemberIds] = useState<string[]>([]);
   const [unreadCount] = useState(0);
   const [isShifting, setIsShifting]     = useState(false);
   const [shiftDelta, setShiftDelta]     = useState<number | null>(null);
+  const shiftTimerRef                   = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Count distinct members, not join events
+  const onlineCount = onlineMemberIds.length;
 
   // -------------------------------------------------------------------------
   // Auth guard
@@ -83,42 +92,93 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
   }, [status, router]);
 
   // -------------------------------------------------------------------------
+  // Current divergence — loaded on entry and after every navigation, so the
+  // header and sidebar never show only the initial value
+  // -------------------------------------------------------------------------
+  useEffect(() => {
+    if (status !== "authenticated") return;
+
+    void (async () => {
+      try {
+        const res = await fetch("/api/divergence");
+        if (!res.ok) return;
+
+        const body = await res.json() as { data?: { value?: number } };
+        if (typeof body.data?.value === "number") {
+          setDivergence(body.data.value);
+        }
+      } catch {
+        // Keep the value we already have
+      }
+    })();
+  }, [status, pathname]);
+
+  // -------------------------------------------------------------------------
   // Socket.io — connect on mount, disconnect on unmount
   // -------------------------------------------------------------------------
   useEffect(() => {
-    if (status !== "authenticated" || !session) return;
+    if (status !== "authenticated" || !memberId) return;
 
-    const socket = connectSocket(session.user.memberId);
+    const socket = connectSocket(memberId);
 
-    socket.on("connect", () => {
+    const handleConnect = () => {
       setIsConnected(true);
       socket.emit("presence:ping");
-    });
+    };
 
-    socket.on("disconnect", () => setIsConnected(false));
+    const handleDisconnect = () => {
+      setIsConnected(false);
+      setOnlineMemberIds([]);
+    };
 
     // Divergence updates
-    socket.on("divergence:update", (payload: DivergenceUpdatePayload) => {
+    const handleDivergence = (payload: DivergenceUpdatePayload) => {
       setIsShifting(true);
       setShiftDelta(payload.delta);
       setDivergence(payload.current);
-      setTimeout(() => {
+
+      if (shiftTimerRef.current) clearTimeout(shiftTimerRef.current);
+      shiftTimerRef.current = setTimeout(() => {
         setIsShifting(false);
         setShiftDelta(null);
       }, 2000);
-    });
+    };
 
     // Presence
-    socket.on("presence:list", (members: LabMemberPresence[]) => {
-      setOnlineCount(members.filter((m) => m.isOnline).length);
-    });
-    socket.on("presence:join",  () => setOnlineCount((n) => n + 1));
-    socket.on("presence:leave", () => setOnlineCount((n) => Math.max(0, n - 1)));
+    const handlePresenceList = (members: LabMemberPresence[]) => {
+      setOnlineMemberIds(members.filter((m) => m.isOnline).map((m) => m.memberId));
+    };
+    const handlePresenceJoin = (member: LabMemberPresence) => {
+      setOnlineMemberIds((prev) =>
+        prev.includes(member.memberId) ? prev : [...prev, member.memberId]
+      );
+    };
+    const handlePresenceLeave = (leftMemberId: string) => {
+      setOnlineMemberIds((prev) => prev.filter((id) => id !== leftMemberId));
+    };
+
+    socket.on("connect",           handleConnect);
+    socket.on("disconnect",        handleDisconnect);
+    socket.on("divergence:update", handleDivergence);
+    socket.on("presence:list",     handlePresenceList);
+    socket.on("presence:join",     handlePresenceJoin);
+    socket.on("presence:leave",    handlePresenceLeave);
+
+    // The connection may already be open (another page can open it first)
+    if (socket.connected) handleConnect();
 
     return () => {
+      socket.off("connect",           handleConnect);
+      socket.off("disconnect",        handleDisconnect);
+      socket.off("divergence:update", handleDivergence);
+      socket.off("presence:list",     handlePresenceList);
+      socket.off("presence:join",     handlePresenceJoin);
+      socket.off("presence:leave",    handlePresenceLeave);
+
+      if (shiftTimerRef.current) clearTimeout(shiftTimerRef.current);
       disconnectSocket();
     };
-  }, [status, session]);
+  }, [status, memberId]);
 
   // -------------------------------------------------------------------------
   // Loading / unauthenticated guard
@@ -381,18 +441,15 @@ function SidebarContent({
           </p>
         </button>
 
-        <div className="flex items-center gap-2">
-
-          {/* Mobile close */}
-          {onClose && (
-            <button
-              onClick={onClose}
-              className="text-crt-600 hover:text-neon-500 transition-colors lg:hidden"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+        {/* Mobile close */}
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="text-crt-600 hover:text-neon-500 transition-colors lg:hidden"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Divergence Meter */}

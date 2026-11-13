@@ -165,13 +165,33 @@ export type LabSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 let socketInstance: LabSocket | null = null;
 
 /**
- * Returns the shared Socket.io client instance.
- * Creates the connection on first call; reuses it on subsequent calls.
- *
- * @param token — NextAuth session token for socket authentication
+ * Asks the Next.js API for a short-lived socket token.
+ * The session cookie is HttpOnly, so the browser cannot read it directly.
  */
-export function getSocket(token?: string): LabSocket {
-  if (socketInstance?.connected) return socketInstance;
+async function fetchSocketToken(): Promise<string | null> {
+  try {
+    const res = await fetch("/api/socket-token", { cache: "no-store" });
+    if (!res.ok) return null;
+
+    const body = await res.json() as { data?: { token?: string } };
+    return body.data?.token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Returns the shared Socket.io client instance.
+ * Creates it on first call and reuses it afterwards (connected or not),
+ * so components never open more than one connection.
+ *
+ * The auth token is fetched automatically before every connection attempt
+ * and reconnection, so it never goes stale.
+ *
+ * @param _token — kept for backwards compatibility, no longer used
+ */
+export function getSocket(_token?: string): LabSocket {
+  if (socketInstance) return socketInstance;
 
   const url =
     process.env.NEXT_PUBLIC_SOCKET_URL ?? "http://localhost:3001";
@@ -185,7 +205,9 @@ export function getSocket(token?: string): LabSocket {
     reconnectionDelay: 1_000,
     reconnectionDelayMax: 10_000,
     timeout: 20_000,
-    auth: token ? { token } : undefined,
+    auth: (cb) => {
+      void fetchSocketToken().then((token) => cb(token ? { token } : {}));
+    },
   }) as LabSocket;
 
   // ---------------------------------------------------------------------------
@@ -222,11 +244,11 @@ export function getSocket(token?: string): LabSocket {
 
 /**
  * Connect the singleton socket (call after authentication).
+ * The argument is ignored — the real token is fetched automatically on connect.
  */
-export function connectSocket(token: string): LabSocket {
-  const socket = getSocket(token);
-  if (!socket.connected) {
-    socket.auth = { token };
+export function connectSocket(_memberId?: string): LabSocket {
+  const socket = getSocket();
+  if (!socket.connected && !socket.active) {
     socket.connect();
   }
   return socket;

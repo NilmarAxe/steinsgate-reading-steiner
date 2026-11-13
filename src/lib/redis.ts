@@ -41,7 +41,9 @@ const createRedisClient = (lazyConnect = true) => {
     // TLS required for Upstash (rediss:// protocol)
     tls: url.startsWith("rediss://") ? {} : undefined,
     retryStrategy(times) {
-      if (times > 5) {
+      // Serverless functions give up quickly. The long-running Socket.io server
+      // sets REDIS_RETRY_FOREVER=true so it never stops listening after a blip.
+      if (times > 5 && process.env.REDIS_RETRY_FOREVER !== "true") {
         console.error(
           `[Redis] Could not reconnect after ${times} attempts — temporal paradox`
         );
@@ -86,11 +88,14 @@ const globalForRedis = globalThis as unknown as {
 /** Main client — for GET/SET/DEL and general cache operations */
 export const redis = globalForRedis.redis ?? createRedisClient();
 
+// Pub/sub clients connect lazily (on the first publish/subscribe), so serverless
+// functions that never use them do not open extra connections.
+
 /** Publisher — for Socket.io pub/sub across instances */
-export const redisPub = globalForRedis.redisPub ?? createRedisClient(false);
+export const redisPub = globalForRedis.redisPub ?? createRedisClient();
 
 /** Subscriber — for Socket.io pub/sub across instances */
-export const redisSub = globalForRedis.redisSub ?? createRedisClient(false);
+export const redisSub = globalForRedis.redisSub ?? createRedisClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForRedis.redis = redis;

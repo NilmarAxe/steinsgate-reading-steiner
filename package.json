@@ -9,6 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:socket": "tsx src/server/index.ts",
     "lint": "next lint",
     "lint:fix": "next lint --fix",
     "type-check": "tsc --noEmit",
@@ -60,6 +61,7 @@
     "socket.io": "^4.8.1",
     "socket.io-client": "^4.8.1",
     "tailwind-merge": "^2.5.5",
+    "tsx": "^4.23.15",
     "use-sound": "^4.0.3",
     "zod": "^3.23.8",
     "zustand": "^5.0.3"

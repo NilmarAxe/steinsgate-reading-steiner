@@ -1,6 +1,9 @@
 // =============================================================================
 // src/app/api/chat/rooms/[id]/messages/route.ts
 // Chat Messages — GET paginated history + POST send message
+// History cache in Redis is kept newest-first (same order as the DB query and
+// as the Socket.io server). New messages are published so the real-time server
+// can deliver them to everyone in the room.
 // El Psy Kongroo.
 // =============================================================================
 
@@ -9,8 +12,15 @@ import { z }                         from "zod";
 
 import { db }                        from "@/lib/db";
 import { requireSession }            from "@/lib/auth";
-import { redis, CacheKey, TTL }      from "@/lib/redis";
-import { getDivergenceValue }        from "@/lib/redis";
+import {
+  redis,
+  CacheKey,
+  TTL,
+  rateLimit,
+  publish,
+  PubSubChannel,
+  getDivergenceValue,
+}                                    from "@/lib/redis";
 import { PAGINATION }                from "@/constants";
 import { paginatedResponse }         from "@/lib/utils";
 import type { ApiResponse, PaginatedResponse, ChatMessage } from "@/types";
@@ -100,7 +110,7 @@ export async function GET(
       );
     }
 
-    // Try Redis cache for first page
+    // Try Redis cache for first page (newest first, like the DB query)
     if (page === 1 && !before) {
       const cached = await redis.lrange(CacheKey.chatHistory(roomId), 0, pageSize - 1);
       if (cached.length > 0) {
@@ -146,17 +156,18 @@ export async function GET(
       authorId:         m.author.id,
       authorNickname:   m.author.nickname,
       authorNumber:     m.author.memberNumber,
+      authorAvatar:     m.author.avatarUrl,
       author:           m.author,
     })) as ChatMessage[];
 
-    // Seed Redis cache
+    // Seed Redis cache — newest first, the same order as the query above
+    // and as the lpush used when new messages arrive
     if (page === 1 && !before && formatted.length > 0) {
       const pipeline = redis.pipeline();
-      const chronological = [...formatted].reverse();
-      for (const msg of chronological) {
+      for (const msg of formatted) {
         pipeline.rpush(CacheKey.chatHistory(roomId), JSON.stringify(msg));
       }
-      pipeline.ltrim(CacheKey.chatHistory(roomId), -50, -1);
+      pipeline.ltrim(CacheKey.chatHistory(roomId), 0, 49);
       pipeline.expire(CacheKey.chatHistory(roomId), TTL.DAY);
       await pipeline.exec();
     }
@@ -187,6 +198,16 @@ export async function POST(
     const session  = await requireSession();
     const memberId = session.user.memberId;
     const { id: roomId } = params;
+
+    // Rate limit — 30 messages per minute (same limit as the Socket.io server)
+    const limit = await rateLimit(`chat:send:${memberId}`, 30, 60);
+
+    if (!limit.allowed) {
+      return NextResponse.json<ApiResponse>(
+        { success: false, error: "Message rate limit reached. The timeline needs a moment." },
+        { status: 429 }
+      );
+    }
 
     const body   = await req.json() as unknown;
     const parsed = sendSchema.safeParse(body);
@@ -243,12 +264,25 @@ export async function POST(
       authorId:         message.author.id,
       authorNickname:   message.author.nickname,
       authorNumber:     message.author.memberNumber,
+      authorAvatar:     message.author.avatarUrl,
       author:           message.author,
     } as ChatMessage;
 
-    // Add to Redis cache
-    await redis.rpush(CacheKey.chatHistory(roomId), JSON.stringify(formatted));
-    await redis.ltrim(CacheKey.chatHistory(roomId), -50, -1);
+    // Update the Redis history cache and notify the real-time server.
+    // The message is already saved, so a Redis problem must not fail the request.
+    try {
+      const historyKey = CacheKey.chatHistory(roomId);
+
+      // lpushx only touches a cache that already exists. On a cold cache a plain
+      // push would create a list with this single message and hide the history.
+      await redis.lpushx(historyKey, JSON.stringify(formatted));
+      await redis.ltrim(historyKey, 0, 49);
+      await redis.expire(historyKey, TTL.DAY);
+
+      await publish(PubSubChannel.chat(roomId), formatted);
+    } catch (redisErr) {
+      console.error("[Chat Messages POST] Redis error:", redisErr);
+    }
 
     return NextResponse.json<ApiResponse<ChatMessage>>(
       { success: true, data: formatted },

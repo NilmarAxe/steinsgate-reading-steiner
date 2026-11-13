@@ -8,8 +8,7 @@
 
 import { createServer }       from "http";
 import { Server }             from "socket.io";
-import { getToken }           from "next-auth/jwt";
-import type { IncomingMessage } from "http";
+import { decode }             from "next-auth/jwt";
 
 import { db }                 from "@/lib/db";
 import {
@@ -49,7 +48,18 @@ type LabServer = Server<
 // ---------------------------------------------------------------------------
 
 export function createSocketServer(port = 3001): LabServer {
-  const httpServer = createServer();
+  const httpServer = createServer((req, res) => {
+    // Health check for the hosting platform (Render)
+    if (req.url === "/health") {
+      res.writeHead(200, { "Content-Type": "text/plain" });
+      res.end("ok — El Psy Kongroo");
+      return;
+    }
+
+    // Socket.io handles /socket.io on its own; anything else is unknown
+    res.writeHead(404);
+    res.end();
+  });
 
   const io = new Server<
     ClientToServerEvents,
@@ -86,13 +96,23 @@ export function createSocketServer(port = 3001): LabServer {
         return next(new Error("AUTH_REQUIRED — No token provided"));
       }
 
-      // Validate JWT via NextAuth
-      const decoded = await getToken({
-        req:    buildFakeRequest(token) as never,
-        secret: process.env.NEXTAUTH_SECRET!,
-      });
+      const secret = process.env.JWT_SECRET;
 
-      if (!decoded?.memberId) {
+      if (!secret) {
+        console.error("[Socket] JWT_SECRET is not defined");
+        return next(new Error("AUTH_ERROR — Temporal authentication failure"));
+      }
+
+      // Validate the short-lived socket token issued by /api/socket-token
+      let decoded: Awaited<ReturnType<typeof decode>> = null;
+
+      try {
+        decoded = await decode({ token, secret });
+      } catch {
+        return next(new Error("AUTH_INVALID — Token expired or malformed"));
+      }
+
+      if (decoded?.type !== "socket" || !decoded.memberId) {
         return next(new Error("AUTH_INVALID — Token does not contain Lab Member identity"));
       }
 
@@ -119,9 +139,17 @@ export function createSocketServer(port = 3001): LabServer {
       `[Socket] Member connected: #${memberNumber} ${nickname} (${socket.id})`
     );
 
-    // Mark as online in DB + cache
-    await setMemberOnline(memberId, true);
-    await broadcastPresence(io, memberId, nickname, memberNumber, true);
+    // Personal room — D-Mail notifications are delivered only to this member
+    void socket.join(`member:${memberId}`);
+
+    // Mark as online in DB + cache.
+    // Not awaited here: the event handlers below must be registered in this same
+    // tick, otherwise events the client sends right after connecting
+    // (chat:join, presence:ping) would arrive before any handler exists and be lost.
+    const presenceReady = (async () => {
+      await setMemberOnline(memberId, true);
+      await broadcastPresence(io, memberId, nickname, memberNumber, true);
+    })();
 
     // -----------------------------------------------------------------------
     // Chat events
@@ -203,7 +231,7 @@ export function createSocketServer(port = 3001): LabServer {
 
         // Cache recent messages in Redis (last 50 per room)
         const historyKey = CacheKey.chatHistory(payload.roomId);
-        await redis.lpush(historyKey, JSON.stringify(outgoing));
+        await redis.lpushx(historyKey, JSON.stringify(outgoing));
         await redis.ltrim(historyKey, 0, 49);
         await redis.expire(historyKey, TTL.DAY);
 
@@ -319,6 +347,9 @@ export function createSocketServer(port = 3001): LabServer {
     // -----------------------------------------------------------------------
 
     socket.on("presence:ping", async () => {
+      // Make sure this member is already registered as online before listing
+      await presenceReady;
+
       // Send current online members list to this socket
       const onlineList = await getOnlineMembers();
       socket.emit("presence:list", onlineList);
@@ -394,19 +425,29 @@ function setupRedisPubSub(io: LabServer): void {
     }
   });
 
-  // Subscribe to per-member D-Mail channels dynamically
-  // We use a pattern subscription for `channel:dmail:*`
-  void redisSub.psubscribe("channel:dmail:*");
+  // Subscribe to per-member D-Mail channels and per-room chat channels
+  // We use pattern subscriptions for `channel:dmail:*` and `channel:chat:*`
+  void redisSub.psubscribe("channel:dmail:*", "channel:chat:*");
 
   redisSub.on("pmessage", (_pattern: string, channel: string, raw: string) => {
     try {
-      const recipientId = channel.split(":")[2];
-      if (!recipientId) return;
+      // Channel format: channel:<kind>:<id>
+      const [, kind, id] = channel.split(":");
+      if (!kind || !id) return;
 
-      const payload = JSON.parse(raw) as Parameters<ServerToClientEvents["dmail:received"]>[0];
-      io.emit("dmail:received", payload);
+      // D-Mail notification — delivered only to the recipient's personal room
+      if (kind === "dmail") {
+        const payload = JSON.parse(raw) as Parameters<ServerToClientEvents["dmail:received"]>[0];
+        io.to(`member:${id}`).emit("dmail:received", payload);
+      }
+
+      // Chat message sent through the REST API — delivered to everyone in the room
+      if (kind === "chat") {
+        const payload = JSON.parse(raw) as ChatMessagePayload;
+        io.to(`room:${id}`).emit("chat:message", payload);
+      }
     } catch (err) {
-      console.error("[Socket] dmail pmessage error:", err);
+      console.error("[Socket] pmessage error:", err);
     }
   });
 }
@@ -494,17 +535,4 @@ async function getOnlineMembers(): Promise<LabMemberPresence[]> {
     console.error("[Socket] getOnlineMembers error:", err);
     return [];
   }
-}
-
-// ---------------------------------------------------------------------------
-// NextAuth JWT helper — builds a fake IncomingMessage for getToken()
-// ---------------------------------------------------------------------------
-
-function buildFakeRequest(token: string): IncomingMessage {
-  const req = Object.create(null) as IncomingMessage;
-  req.headers = {
-    cookie: `next-auth.session-token=${token}`,
-    authorization: `Bearer ${token}`,
-  };
-  return req;
 }

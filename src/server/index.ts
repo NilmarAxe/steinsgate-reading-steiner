@@ -11,7 +11,8 @@ import { createSocketServer } from "./socket";
 // Bootstrap
 // ---------------------------------------------------------------------------
 
-const PORT = Number(process.env.SOCKET_PORT ?? 3001);
+// Hosting platforms such as Render inject PORT; locally SOCKET_PORT (or 3001) is used.
+const PORT = Number(process.env.PORT ?? process.env.SOCKET_PORT ?? 3001);
 
 console.info(`
 ╔══════════════════════════════════════════════════╗
