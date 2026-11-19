@@ -11,6 +11,10 @@ import { checkDatabaseConnection } from "@/lib/db";
 import { checkRedisConnection }    from "@/lib/redis";
 import { APP }                     from "@/constants";
 
+// Always run on every request. Without this, Next.js pre-renders the route once
+// at build time and serves that frozen answer, so the checks never run again.
+export const dynamic = "force-dynamic";
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
