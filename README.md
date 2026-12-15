@@ -372,7 +372,7 @@ This is a non-commercial fan project made for learning and portfolio purposes. *
 
 ## Author
 
-**Nilmar Axe**
+**Nilmar Machado**
 GitHub: [@NilmarAxe](https://github.com/NilmarAxe)
 
 <div align="center">
