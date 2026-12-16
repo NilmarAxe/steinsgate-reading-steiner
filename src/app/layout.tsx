@@ -50,10 +50,6 @@ export const metadata: Metadata = {
     description: "Send D-Mails. Shift world lines. Reach the Steins;Gate.",
     siteName:    "Steins;Gate: Reading Steiner",
   },
-
-  icons: {
-    icon: "/favicon.ico",
-  },
 };
 
 // ---------------------------------------------------------------------------
